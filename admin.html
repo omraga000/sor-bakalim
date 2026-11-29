@@ -399,18 +399,33 @@
               <input type="text" class="form-control" id="answerInput" placeholder="Örn: Galatasaray" required>
             </div>
 
-            <!-- Soru Görseli (Bilgisayardan Yükleme) -->
+            <!-- Soru Görseli (Bilgisayardan Yükleme - 1. Fotoğraf) -->
             <div class="form-group">
               <label class="form-label" for="questionImageInput">
                 <span>Soru Görseli (Opsiyonel)</span>
-                <span style="font-size: 0.75rem; color: var(--text-dim);">Bilgisayardan Seç</span>
+                <span style="font-size: 0.75rem; color: var(--text-dim);">Soru ekranında görünür</span>
               </label>
               <div class="file-input-wrapper">
                 <input type="file" class="form-control file-input-field" id="questionImageInput" accept="image/*">
               </div>
               <div class="image-preview-wrap" id="imagePreviewWrap">
-                <img src="" alt="Görsel Önizleme" class="image-preview-img" id="imagePreviewImg">
+                <img src="" alt="Soru Görseli Önizleme" class="image-preview-img" id="imagePreviewImg">
                 <button type="button" class="btn btn-secondary btn-sm" id="removeQuestionImgBtn" style="padding: 0.25rem 0.6rem; font-size: 0.75rem;">Görseli Kaldır</button>
+              </div>
+            </div>
+
+            <!-- Cevap Görseli (Bilgisayardan Yükleme - 2. Fotoğraf) -->
+            <div class="form-group">
+              <label class="form-label" for="answerImageInput">
+                <span>Cevap Görseli (Opsiyonel)</span>
+                <span style="font-size: 0.75rem; color: var(--text-dim);">Cevap açıldığında görünür</span>
+              </label>
+              <div class="file-input-wrapper">
+                <input type="file" class="form-control file-input-field" id="answerImageInput" accept="image/*">
+              </div>
+              <div class="image-preview-wrap" id="answerImagePreviewWrap">
+                <img src="" alt="Cevap Görseli Önizleme" class="image-preview-img" id="answerImagePreviewImg">
+                <button type="button" class="btn btn-secondary btn-sm" id="removeAnswerImgBtn" style="padding: 0.25rem 0.6rem; font-size: 0.75rem;">Görseli Kaldır</button>
               </div>
             </div>
 

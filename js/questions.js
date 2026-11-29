@@ -92,7 +92,9 @@ function buildQuestionsMap(categories, questions) {
         p: q.points || 200,
         q: q.question || "",
         a: q.answer || "",
-        img: q.imageUrl || ""
+        img: q.question_image || q.imageUrl || "",
+        question_image: q.question_image || q.imageUrl || "",
+        answer_image: q.answer_image || ""
       }))
     };
   });
@@ -132,7 +134,9 @@ function parseSupabaseRow(row) {
     points: parseInt(q.points || q.p, 10) || 200,
     question: String(q.question || q.q || ""),
     answer: String(q.answer || q.a || ""),
-    imageUrl: String(q.imageUrl || q.img || "")
+    imageUrl: String(q.question_image || q.imageUrl || q.img || ""),
+    question_image: String(q.question_image || q.imageUrl || q.img || ""),
+    answer_image: String(q.answer_image || q.answerImageUrl || "")
   })).filter(q => q.question && q.question.trim().length > 0);
 
   return { category, questions };
@@ -271,13 +275,19 @@ async function saveCategoryDirect(category, questionsForCat = []) {
     created_at: category.created_at || new Date().toISOString()
   };
 
-  const formattedQuestions = (questionsForCat || []).map((q, idx) => ({
-    id: q.id || `q_${category.id}_${idx + 1}`,
-    points: parseInt(q.points || q.p, 10) || 200,
-    question: q.question || q.q || "",
-    answer: q.answer || q.a || "",
-    imageUrl: q.imageUrl || q.img || ""
-  }));
+  const formattedQuestions = (questionsForCat || []).map((q, idx) => {
+    const qImg = q.question_image || q.imageUrl || q.img || "";
+    const aImg = q.answer_image || q.answerImageUrl || "";
+    return {
+      id: q.id || `q_${category.id}_${idx + 1}`,
+      points: parseInt(q.points || q.p, 10) || 200,
+      question: q.question || q.q || "",
+      answer: q.answer || q.a || "",
+      imageUrl: qImg,
+      question_image: qImg,
+      answer_image: aImg
+    };
+  });
 
   const payload = {
     id: catObj.id,

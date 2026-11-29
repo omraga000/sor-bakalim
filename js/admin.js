@@ -68,10 +68,12 @@
     categoryPlays: {}
   };
   let editingQuestionId = null;
+  let stickyCategoryId = '';
   let questionPendingDeleteId = null;
   let categoryPendingDeleteId = null;
   let currentCategoryBase64 = '';
   let currentQuestionBase64 = '';
+  let currentAnswerImageUrl = '';
 
   // --- DOM SELECTORS ---
   const el = {
@@ -106,6 +108,10 @@
     imagePreviewWrap: document.getElementById('imagePreviewWrap'),
     imagePreviewImg: document.getElementById('imagePreviewImg'),
     removeQuestionImgBtn: document.getElementById('removeQuestionImgBtn'),
+    answerImageInput: document.getElementById('answerImageInput'),
+    answerImagePreviewWrap: document.getElementById('answerImagePreviewWrap'),
+    answerImagePreviewImg: document.getElementById('answerImagePreviewImg'),
+    removeAnswerImgBtn: document.getElementById('removeAnswerImgBtn'),
     answerInput: document.getElementById('answerInput'),
     submitBtn: document.getElementById('submitBtn'),
     cancelEditBtn: document.getElementById('cancelEditBtn'),
@@ -338,6 +344,7 @@
       try {
         const res = await window.SorBakalimData.saveCategory(newCategory, []);
         if (res && res.success) {
+          stickyCategoryId = newCategory.id;
           categories = window.SorBakalimData.getCategories();
           questions = window.SorBakalimData.getQuestions();
           renderCategoriesGrid();
@@ -400,6 +407,7 @@
       try {
         const res = await window.SorBakalimData.deleteCategory(catId);
         if (res && res.success) {
+          if (stickyCategoryId === catId) stickyCategoryId = '';
           categories = window.SorBakalimData.getCategories();
           questions = window.SorBakalimData.getQuestions();
           renderCategoriesGrid();
@@ -477,20 +485,25 @@
   // ==========================================================================
 
   function populateCategoryDropdowns() {
-    // Populate Question Form Category Select
+    // Populate Question Form Category Select (Preserve sticky selected category)
     if (el.categorySelect) {
-      const currentSelected = el.categorySelect.value;
+      const currentSelected = el.categorySelect.value || stickyCategoryId;
       if (categories.length === 0) {
         el.categorySelect.innerHTML = `<option value="" disabled selected>Önce yukarıdan kategori ekleyin</option>`;
       } else {
+        const hasValidSelected = Boolean(currentSelected && categories.some(c => c.id === currentSelected));
         el.categorySelect.innerHTML = `
-          <option value="" disabled ${!currentSelected ? 'selected' : ''}>Kategori Seçin...</option>
+          <option value="" disabled ${!hasValidSelected ? 'selected' : ''}>Kategori Seçin...</option>
           ${categories.map(c => `
-            <option value="${escapeHtml(c.id)}" ${currentSelected === c.id ? 'selected' : ''}>
-              ${c.emoji || '🏷️'} ${escapeHtml(c.name)}
+            <option value="${escapeHtml(c.id)}" ${hasValidSelected && currentSelected === c.id ? 'selected' : ''}>
+              ${escapeHtml(c.emoji || '🏷️')} ${escapeHtml(c.name)}
             </option>
           `).join('')}
         `;
+        if (hasValidSelected) {
+          el.categorySelect.value = currentSelected;
+          stickyCategoryId = currentSelected;
+        }
       }
     }
 
@@ -539,7 +552,11 @@
 
     const pointsRadio = document.querySelector('input[name="points"]:checked');
     const points = pointsRadio ? parseInt(pointsRadio.value, 10) : 200;
-    const imageUrl = currentQuestionBase64 || "";
+    const questionImgUrl = currentQuestionBase64 || "";
+    const answerImgUrl = currentAnswerImageUrl || "";
+
+    // Seçili kategoriyi yapışkan (sticky) olarak koru
+    stickyCategoryId = categoryId;
 
     const questionObj = {
       id: editingQuestionId || ("q_" + Date.now() + "_" + Math.floor(Math.random() * 1000)),
@@ -549,17 +566,20 @@
       points: points,
       question: questionText,
       answer: answer,
-      imageUrl: imageUrl
+      imageUrl: questionImgUrl,
+      question_image: questionImgUrl,
+      answer_image: answerImgUrl
     };
 
     updateSupabaseStatus("Kaydediliyor...", "");
-    resetQuestionForm();
+    resetQuestionForm(true);
 
     // Doğrudan Supabase'e yaz ve listeyi Supabase'den canlı yenile
     if (window.SorBakalimData && typeof window.SorBakalimData.saveQuestion === 'function') {
       try {
         const res = await window.SorBakalimData.saveQuestion(questionObj, categoryId);
         if (res && res.success) {
+          stickyCategoryId = categoryId;
           categories = window.SorBakalimData.getCategories();
           questions = window.SorBakalimData.getQuestions();
           renderCategoriesGrid();
@@ -596,23 +616,34 @@
     const matchingCat = categories.find(c => c.id === q.categoryId || c.name.toLowerCase() === (q.category || '').toLowerCase());
     if (matchingCat) {
       el.categorySelect.value = matchingCat.id;
+      stickyCategoryId = matchingCat.id;
     }
 
     el.questionTextInput.value = q.question;
     el.answerInput.value = q.answer;
-    currentQuestionBase64 = q.imageUrl || '';
+    currentQuestionBase64 = q.question_image || q.imageUrl || '';
+    currentAnswerImageUrl = q.answer_image || '';
 
     // Set points radio
     const targetRadio = document.querySelector(`input[name="points"][value="${q.points}"]`);
     if (targetRadio) targetRadio.checked = true;
 
-    // Update image preview
+    // Update 1st (question) image preview
     if (currentQuestionBase64) {
       if (el.imagePreviewImg) el.imagePreviewImg.src = currentQuestionBase64;
       if (el.imagePreviewWrap) el.imagePreviewWrap.style.display = 'flex';
     } else {
       if (el.imagePreviewWrap) el.imagePreviewWrap.style.display = 'none';
       if (el.imagePreviewImg) el.imagePreviewImg.src = '';
+    }
+
+    // Update 2nd (answer) image preview
+    if (currentAnswerImageUrl) {
+      if (el.answerImagePreviewImg) el.answerImagePreviewImg.src = currentAnswerImageUrl;
+      if (el.answerImagePreviewWrap) el.answerImagePreviewWrap.style.display = 'flex';
+    } else {
+      if (el.answerImagePreviewWrap) el.answerImagePreviewWrap.style.display = 'none';
+      if (el.answerImagePreviewImg) el.answerImagePreviewImg.src = '';
     }
 
     // UI State changes
@@ -626,7 +657,8 @@
     el.questionTextInput.focus();
   }
 
-  function resetQuestionForm() {
+  function resetQuestionForm(preserveCategory = true) {
+    const prevCatId = preserveCategory && el.categorySelect ? (el.categorySelect.value || stickyCategoryId) : '';
     editingQuestionId = null;
     el.questionForm.reset();
     el.questionIdInput.value = '';
@@ -635,15 +667,27 @@
     el.submitBtn.textContent = '💾 Kaydet';
     el.cancelEditBtn.style.display = 'none';
     currentQuestionBase64 = '';
+    currentAnswerImageUrl = '';
+
+    // Seçili kategoriyi koru (hızlı ardışık soru ekleme)
+    if (prevCatId && el.categorySelect && categories.some(c => c.id === prevCatId)) {
+      el.categorySelect.value = prevCatId;
+      stickyCategoryId = prevCatId;
+    }
 
     // Reset default points to 200
     const radio200 = document.querySelector('input[name="points"][value="200"]');
     if (radio200) radio200.checked = true;
 
-    // Clear preview & file input
+    // Clear 1st (question) preview & file input
     if (el.questionImageInput) el.questionImageInput.value = '';
     if (el.imagePreviewWrap) el.imagePreviewWrap.style.display = 'none';
     if (el.imagePreviewImg) el.imagePreviewImg.src = '';
+
+    // Clear 2nd (answer) preview & file input
+    if (el.answerImageInput) el.answerImageInput.value = '';
+    if (el.answerImagePreviewWrap) el.answerImagePreviewWrap.style.display = 'none';
+    if (el.answerImagePreviewImg) el.answerImagePreviewImg.src = '';
   }
 
   function promptDeleteQuestion(id) {
@@ -751,7 +795,10 @@
       const catDisplayName = cat ? cat.name : (q.category || 'Genel');
       const emoji = cat ? (cat.emoji || '🎯') : (q.categoryEmoji || '🏷️');
       const pointClass = `pts-badge-${q.points}`;
-      const hasImage = q.imageUrl && q.imageUrl.trim().length > 5;
+      const qImg = (q.question_image || q.imageUrl || '').trim();
+      const aImg = (q.answer_image || '').trim();
+      const hasQuestionImage = qImg.length > 5;
+      const hasAnswerImage = aImg.length > 5;
 
       return `
         <tr data-id="${q.id}">
@@ -764,9 +811,14 @@
           </td>
           <td class="td-question">
             <div class="q-text-bold">${escapeHtml(q.question)}</div>
-            ${hasImage ? `
+            ${hasQuestionImage ? `
               <div class="q-image-thumbnail" onclick="window.SorBakalimAdmin.viewQuestionImage('${q.id}')">
-                Görseli Görüntüle
+                Soru Görseli
+              </div>
+            ` : ''}
+            ${hasAnswerImage ? `
+              <div class="q-image-thumbnail" onclick="window.SorBakalimAdmin.viewAnswerImage('${q.id}')">
+                Cevap Görseli
               </div>
             ` : ''}
           </td>
@@ -1037,8 +1089,17 @@
 
   function viewQuestionImage(id) {
     const q = questions.find(item => item.id === id);
-    if (!q || !q.imageUrl || !el.imageModal || !el.modalPreviewPic) return;
-    el.modalPreviewPic.src = q.imageUrl;
+    const imgUrl = q && (q.question_image || q.imageUrl);
+    if (!imgUrl || !el.imageModal || !el.modalPreviewPic) return;
+    el.modalPreviewPic.src = imgUrl;
+    openModal(el.imageModal);
+  }
+
+  function viewAnswerImage(id) {
+    const q = questions.find(item => item.id === id);
+    const imgUrl = q && q.answer_image;
+    if (!imgUrl || !el.imageModal || !el.modalPreviewPic) return;
+    el.modalPreviewPic.src = imgUrl;
     openModal(el.imageModal);
   }
 
@@ -1269,11 +1330,16 @@
     if (el.questionForm) {
       el.questionForm.addEventListener('submit', handleQuestionSubmit);
     }
+    if (el.categorySelect) {
+      el.categorySelect.addEventListener('change', () => {
+        stickyCategoryId = el.categorySelect.value || '';
+      });
+    }
     if (el.cancelEditBtn) {
-      el.cancelEditBtn.addEventListener('click', resetQuestionForm);
+      el.cancelEditBtn.addEventListener('click', () => resetQuestionForm(true));
     }
     if (el.resetFormBtn) {
-      el.resetFormBtn.addEventListener('click', resetQuestionForm);
+      el.resetFormBtn.addEventListener('click', () => resetQuestionForm(true));
     }
 
     // Category Image File Select (Supabase Storage 'category-images' -> Public URL, Base64 fallback)
@@ -1353,6 +1419,46 @@
         if (el.questionImageInput) el.questionImageInput.value = '';
         if (el.imagePreviewWrap) el.imagePreviewWrap.style.display = 'none';
         if (el.imagePreviewImg) el.imagePreviewImg.src = '';
+      });
+    }
+
+    // Answer Image File Select (Separate second photo shown only on answer reveal)
+    if (el.answerImageInput) {
+      el.answerImageInput.addEventListener('change', async (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        try {
+          let imageUrl = '';
+          let uploadedToCloud = false;
+          if (window.SorBakalimData && typeof window.SorBakalimData.uploadImage === 'function') {
+            showToast("Cevap görseli yükleniyor...", "info");
+            const res = await window.SorBakalimData.uploadImage(file, 'answers', 800, 800);
+            imageUrl = res.url;
+            uploadedToCloud = Boolean(res.storage);
+          } else {
+            imageUrl = await readFileAsBase64(file, 800, 800);
+          }
+          currentAnswerImageUrl = imageUrl;
+          if (el.answerImagePreviewImg) el.answerImagePreviewImg.src = imageUrl;
+          if (el.answerImagePreviewWrap) el.answerImagePreviewWrap.style.display = 'flex';
+          showToast(
+            uploadedToCloud
+              ? "Cevap görseli Supabase Storage'a yüklendi! ☁️"
+              : "Cevap görseli yüklendi (Storage kovası hazır olduğunda buluta aktarılır).",
+            uploadedToCloud ? "success" : "info"
+          );
+        } catch (err) {
+          showToast(err.message || "Cevap görseli yüklenemedi.", "error");
+        }
+      });
+    }
+
+    if (el.removeAnswerImgBtn) {
+      el.removeAnswerImgBtn.addEventListener('click', () => {
+        currentAnswerImageUrl = '';
+        if (el.answerImageInput) el.answerImageInput.value = '';
+        if (el.answerImagePreviewWrap) el.answerImagePreviewWrap.style.display = 'none';
+        if (el.answerImagePreviewImg) el.answerImagePreviewImg.src = '';
       });
     }
 
@@ -1608,6 +1714,7 @@
     deleteQuestion: promptDeleteQuestion,
     viewImage: viewImageModal,
     viewQuestionImage: viewQuestionImage,
+    viewAnswerImage: viewAnswerImage,
     deleteSingleMessage: deleteSingleMessage
   };
 
