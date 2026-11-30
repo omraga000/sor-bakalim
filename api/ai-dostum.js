@@ -1,5 +1,5 @@
 // Serverless Gemini AI Dostum Hint Proxy (Vercel / Node.js)
-// Reads GEMINI_API_KEY and ALLOWED_ORIGINS strictly from server environment variables.
+// Reads GOOGLE_API_KEY (or GEMINI_API_KEY) and ALLOWED_ORIGINS strictly from server environment variables.
 // Requires a valid Supabase user JWT, enforces Origin checks, applies per-user + per-IP
 // rate limiting, and NEVER accepts or reveals stored answers.
 
@@ -151,10 +151,10 @@ module.exports = async function handler(req, res) {
     return res.status(429).json({ error: "RATE_LIMITED", fallback: true });
   }
 
-  const apiKey = process.env.GEMINI_API_KEY;
+  const apiKey = process.env.GOOGLE_API_KEY || process.env.GEMINI_API_KEY;
   if (!apiKey) {
     return res.status(503).json({
-      error: "GEMINI_API_KEY_NOT_CONFIGURED",
+      error: "GOOGLE_API_KEY_NOT_CONFIGURED",
       fallback: true
     });
   }
