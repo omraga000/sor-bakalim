@@ -41,7 +41,13 @@ function getSupabase() {
     }
     if (window.supabase && typeof window.supabase.createClient === "function") {
       try {
-        _supabaseClient = window.supabase.createClient(SUPABASE_CONFIG.url, SUPABASE_CONFIG.anonKey);
+        _supabaseClient = window.supabase.createClient(SUPABASE_CONFIG.url, SUPABASE_CONFIG.anonKey, {
+          auth: {
+            persistSession: true,
+            autoRefreshToken: true,
+            detectSessionInUrl: true
+          }
+        });
         window.supabaseClient = _supabaseClient;
         return _supabaseClient;
       } catch (e) {
@@ -527,21 +533,28 @@ if (typeof window !== "undefined") {
     return Boolean(el.closest('input, textarea, select, [contenteditable="true"]'));
   }
 
+  function isActiveGamePage() {
+    const p = String((window.location && window.location.pathname) || "").toLowerCase();
+    return p.endsWith("/game.html") || p.endsWith("/soru.html") || p === "game.html" || p === "soru.html";
+  }
+
   document.addEventListener("dragstart", function (e) {
     if (!isEditable(e.target)) {
       e.preventDefault();
     }
   });
 
-  document.addEventListener("copy", function (e) {
-    if (!isEditable(e.target) && !isEditable(document.activeElement)) {
-      e.preventDefault();
-    }
-  });
+  if (isActiveGamePage()) {
+    document.addEventListener("copy", function (e) {
+      if (!isEditable(e.target) && !isEditable(document.activeElement)) {
+        e.preventDefault();
+      }
+    });
 
-  document.addEventListener("contextmenu", function (e) {
-    if (!isEditable(e.target)) {
-      e.preventDefault();
-    }
-  });
+    document.addEventListener("contextmenu", function (e) {
+      if (!isEditable(e.target)) {
+        e.preventDefault();
+      }
+    });
+  }
 })();

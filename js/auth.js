@@ -379,21 +379,28 @@
     return Boolean(el.closest('input, textarea, select, [contenteditable="true"]'));
   }
 
+  function isActiveGamePage() {
+    const p = String((window.location && window.location.pathname) || "").toLowerCase();
+    return p.endsWith("/game.html") || p.endsWith("/soru.html") || p === "game.html" || p === "soru.html";
+  }
+
   document.addEventListener("dragstart", function (e) {
     if (!isEditable(e.target)) {
       e.preventDefault();
     }
   });
 
-  document.addEventListener("copy", function (e) {
-    if (!isEditable(e.target) && !isEditable(document.activeElement)) {
-      e.preventDefault();
-    }
-  });
+  if (isActiveGamePage()) {
+    document.addEventListener("copy", function (e) {
+      if (!isEditable(e.target) && !isEditable(document.activeElement)) {
+        e.preventDefault();
+      }
+    });
 
-  document.addEventListener("contextmenu", function (e) {
-    if (!isEditable(e.target)) {
-      e.preventDefault();
-    }
-  });
+    document.addEventListener("contextmenu", function (e) {
+      if (!isEditable(e.target)) {
+        e.preventDefault();
+      }
+    });
+  }
 })();

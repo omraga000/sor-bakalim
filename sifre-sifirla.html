@@ -26,7 +26,7 @@
   <nav class="nav">
     <a class="logo" href="index.html" title="Sor Bakalım Ana Sayfası">
       <img src="img/logo.png" alt="Sor Bakalım" class="logo-img">
-      <span>Sor Bakalım</span>
+      <span class="notranslate" translate="no">Sor Bakalım</span>
     </a>
     <a class="play" href="index.html#oyun">Oyna</a>
     <a class="link" href="oyunlarim.html">Oyunlarım</a>
@@ -391,9 +391,13 @@
       const { error } = await window.SorBakalimAuth.resetPasswordForEmail(emailVal, redirectUrl);
 
       if (error) {
-        let msg = error.message || "Sıfırlama bağlantısı gönderilemedi.";
-        if (String(msg).toLowerCase().includes("rate limit")) {
+        console.warn("resetPasswordForEmail hatası:", error.message);
+        const rawErr = String(error.message || "").toLowerCase();
+        let msg = "Sıfırlama bağlantısı gönderilemedi. Lütfen daha sonra tekrar deneyin.";
+        if (rawErr.includes("rate limit")) {
           msg = "Çok fazla istek gönderildi. Lütfen birkaç dakika bekleyip tekrar deneyin.";
+        } else if (rawErr.includes("invalid email")) {
+          msg = "Lütfen geçerli bir e-posta adresi giriniz.";
         }
         showError("Gönderim Başarısız", msg);
         return;
@@ -454,6 +458,7 @@
       const { error } = await window.SorBakalimAuth.updatePassword(passVal);
 
       if (error) {
+        console.warn("updatePassword hatası:", error.message);
         const lowerErr = String(error.message || "").toLowerCase();
         if (lowerErr.includes("session") || lowerErr.includes("expired") || lowerErr.includes("token")) {
           showError(
@@ -461,8 +466,10 @@
             "Şifre sıfırlama bağlantısının süresi dolmuş veya geçersiz. Lütfen yeni bir sıfırlama bağlantısı isteyin.",
             true
           );
+        } else if (lowerErr.includes("same password") || lowerErr.includes("different from the old")) {
+          showError("Geçersiz Şifre", "Yeni şifreniz önceki şifrenizden farklı olmalıdır.");
         } else {
-          showError("Güncelleme Başarısız", error.message || "Şifre güncellenemedi.");
+          showError("Güncelleme Başarısız", "Şifre güncellenemedi. Lütfen tekrar deneyin.");
         }
         return;
       }

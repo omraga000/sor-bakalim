@@ -2164,3 +2164,24 @@ svg {
   height: auto;
   filter: drop-shadow(0 2px 0 rgba(42, 24, 14, 0.22));
 }
+
+
+/* ==========================================================================
+   RTL & GOOGLE TRANSLATE LAYOUT STABILITY GUARDS ([dir="rtl"] / .translated-rtl)
+   ========================================================================== */
+html[dir="rtl"] .search-input-wrap .search-icon,
+html.translated-rtl .search-input-wrap .search-icon {
+  left: auto;
+  right: 12px;
+}
+
+html[dir="rtl"] .search-input-wrap .form-control,
+html.translated-rtl .search-input-wrap .form-control {
+  padding-left: 12px;
+  padding-right: 36px;
+}
+
+html[dir="rtl"] .td-actions,
+html.translated-rtl .td-actions {
+  text-align: left;
+}

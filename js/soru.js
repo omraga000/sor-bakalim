@@ -2,6 +2,18 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const read = (k, fb) => { try { return JSON.parse(localStorage.getItem(k)) || fb; } catch (e) { return fb; } };
 
+function sanitizeImageUrl(url) {
+  if (!url || typeof url !== "string") return "";
+  const trimmed = url.trim();
+  if (!trimmed) return "";
+  if (/^data:image\/(png|jpeg|jpg|webp|gif);base64,/i.test(trimmed)) return trimmed;
+  try {
+    const parsed = new URL(trimmed, window.location.origin);
+    if (parsed.protocol === "https:" || parsed.protocol === "http:") return trimmed;
+  } catch (_) {}
+  return "";
+}
+
 const TIME = 30;                               // saniye
 
 const setup = read("setup", {});
@@ -291,7 +303,7 @@ function renderSide() {
 
     return `<div class="q-team ${isTurnTeam ? "turn" : ""}">
       <div class="q-team-name">${esc(NAMES[t])}</div>
-      <div class="q-team-score">${game.score[t]}</div>
+      <div class="q-team-score notranslate" translate="no">${game.score[t]}</div>
       <div class="q-help">${isTurnTeam ? "Jokerler (Tıkla & Kullan)" : "Jokerler"}</div>
       <div class="q-icons q-jokers-list">${chips}</div>
     </div>`;
@@ -342,14 +354,14 @@ function tick() {
 /* ---------- 1. sayfa: soru (Yalnızca 1. Fotoğraf: question_image) ---------- */
 function showQuestion() {
   view = "q";
-  const qImg = item.question_image || item.img || "";
+  const qImg = sanitizeImageUrl(item.question_image || item.img || "");
   $("frame").innerHTML = `
     <div class="q-timer">
       <button id="tPause" title="Durdur">⏸</button>
-      <span id="tTime">${fmt(secs)}</span>
+      <span id="tTime" class="notranslate" translate="no">${fmt(secs)}</span>
       <button id="tReset" title="Sıfırla">↻</button>
     </div>
-    <div class="q-pts ${activeJokers.double ? "is-doubled" : ""}" id="qPtsBadge">${activeJokers.double ? `<span class="q-pts-old">${item.p}</span> <strong>${effectivePoints()} Puan (2x)</strong>` : `${effectivePoints()} Puan`}</div>
+    <div class="q-pts ${activeJokers.double ? "is-doubled" : ""}" id="qPtsBadge">${activeJokers.double ? `<span class="q-pts-old notranslate" translate="no">${item.p}</span> <strong>${effectivePoints()} Puan (2x)</strong>` : `${effectivePoints()} Puan`}</div>
     <div id="activeJokersHost">${buildActiveJokersBanner()}</div>
     ${qImg ? `<div style="text-align:center;margin:10px 0;"><img src="${esc(qImg)}" alt="Soru Görseli" style="max-height:220px;max-width:90%;border-radius:12px;object-fit:cover;box-shadow:0 4px 15px rgba(0,0,0,0.4);"></div>` : ''}
     <div class="q-text">${esc(item.q)}</div>
@@ -369,9 +381,9 @@ function showAnswer() {
   if (window.SorBakalimJokers && window.SorBakalimJokers.closeAIDostum) {
     window.SorBakalimJokers.closeAIDostum();
   }
-  const aImg = item.answer_image || "";
+  const aImg = sanitizeImageUrl(item.answer_image || "");
   $("frame").innerHTML = `
-    <div class="q-pts ${activeJokers.double ? "is-doubled" : ""}" id="qPtsBadge">${activeJokers.double ? `<span class="q-pts-old">${item.p}</span> <strong>${effectivePoints()} Puan (2x)</strong>` : `${effectivePoints()} Puan`}</div>
+    <div class="q-pts ${activeJokers.double ? "is-doubled" : ""}" id="qPtsBadge">${activeJokers.double ? `<span class="q-pts-old notranslate" translate="no">${item.p}</span> <strong>${effectivePoints()} Puan (2x)</strong>` : `${effectivePoints()} Puan`}</div>
     <div id="activeJokersHost">${buildActiveJokersBanner()}</div>
     ${aImg ? `<div style="text-align:center;margin:10px 0;"><img src="${esc(aImg)}" alt="Cevap Görseli" style="max-height:220px;max-width:90%;border-radius:12px;object-fit:cover;box-shadow:0 4px 15px rgba(0,0,0,0.4);"></div>` : ''}
     <div class="q-sub">${esc(item.q)}</div>
@@ -525,6 +537,11 @@ function initSoru() {
     item = cat && cat.items && cat.items[idx];
   }
 
+  function returnToBoardSafely() {
+    try { sessionStorage.setItem("sorBakalimValidGameEntry", "from_soru"); } catch (_) {}
+    location.replace("game.html");
+  }
+
   if (cat && item) {
     start();
   } else if (window.SorBakalimData && typeof window.SorBakalimData.loadGlobalCategories === 'function') {
@@ -535,13 +552,13 @@ function initSoru() {
       if (cat && item) {
         start();
       } else {
-        location.replace("game.html");
+        returnToBoardSafely();
       }
     }).catch(() => {
-      location.replace("game.html");
+      returnToBoardSafely();
     });
   } else {
-    location.replace("game.html");
+    returnToBoardSafely();
   }
 }
 

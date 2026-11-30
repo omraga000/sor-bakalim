@@ -16,7 +16,7 @@
 
 <header class="topbar">
   <nav class="nav">
-    <a class="logo" href="index.html"><img src="img/logo.png" alt="Sor Bakalım" class="logo-img">Sor Bakalım</a>
+    <a class="logo notranslate" translate="no" href="index.html"><img src="img/logo.png" alt="Sor Bakalım" class="logo-img">Sor Bakalım</a>
     <a class="play on" href="#oyun">Oyna</a>
     <a class="link" href="oyunlarim.html">Oyunlarım</a>
     <a class="link" href="iletisim.html">İletişim</a>
@@ -330,6 +330,18 @@
       .replace(/'/g, "&#039;");
   }
 
+  function sanitizeImageUrl(url) {
+    if (!url || typeof url !== "string") return "";
+    const trimmed = url.trim();
+    if (!trimmed) return "";
+    if (/^data:image\/(png|jpeg|jpg|webp|gif);base64,/i.test(trimmed)) return trimmed;
+    try {
+      const parsed = new URL(trimmed, window.location.origin);
+      if (parsed.protocol === "https:" || parsed.protocol === "http:") return trimmed;
+    } catch (_) {}
+    return "";
+  }
+
   // Toast notification helper
   function showToast(message, type = "info") {
     let container = document.getElementById("toastContainer");
@@ -530,13 +542,16 @@
       return;
     }
 
-    cardsEl.innerHTML = CATS.map(c => `
+    cardsEl.innerHTML = CATS.map(c => {
+      const safeImg = sanitizeImageUrl(c.img);
+      return `
       <div class="card-flip-wrap"><div class="card" data-id="${escapeHtml(c.id)}" role="button" tabindex="0" aria-pressed="false">
           <div class="card-front"><span class="tick" aria-hidden="true">✓</span><button type="button" class="info-btn" title="Bilgi Al (Kartı Çevir)" aria-label="Bilgi">i</button>
-          <div class="card-media">${c.img ? `<img src="${escapeHtml(c.img)}" alt="${escapeHtml(c.name)}" class="card-full-img">` : `<div class="card-emoji-fill">${escapeHtml(c.emoji || '🎯')}</div>`}</div>
+          <div class="card-media">${safeImg ? `<img src="${escapeHtml(safeImg)}" alt="${escapeHtml(c.name)}" class="card-full-img">` : `<div class="card-emoji-fill">${escapeHtml(c.emoji || '🎯')}</div>`}</div>
           <div class="card-title-banner"><span class="card-name">${escapeHtml(c.name)}</span></div></div>
           <div class="card-back"><button type="button" class="info-btn flip-back-btn" title="Karta Dön" aria-label="Geri Dön">✕</button><div class="card-back-content"><span class="back-emoji">${escapeHtml(c.emoji || '🎯')}</span><h4 class="back-title">${escapeHtml(c.name)}</h4><div class="back-divider"></div><p class="back-desc">${escapeHtml(c.info ? c.info : (c.name + ' hakkında sorular'))}</p><span class="back-hint">Seçmek için tıkla</span></div></div>
-        </div></div>`).join("");
+        </div></div>`;
+    }).join("");
 
     bindCardEvents();
     refresh();

@@ -38,13 +38,40 @@
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
-const LIFE = {
-  double: { icon: "✌️", name: "Cevabı İkiye Katla" },
-  call:   { icon: "📞", name: "Telefonla Joker" },
-  pit:    { icon: "💣", name: "Çukur" },
-  rest:   { icon: "😴", name: "Dinlen" },
-  trap:   { icon: "🪤", name: "Tuzak" }
-};
+function sanitizeImageUrl(url) {
+  if (!url || typeof url !== "string") return "";
+  const trimmed = url.trim();
+  if (!trimmed) return "";
+  if (/^data:image\/(png|jpeg|jpg|webp|gif);base64,/i.test(trimmed)) return trimmed;
+  try {
+    const parsed = new URL(trimmed, window.location.origin);
+    if (parsed.protocol === "https:" || parsed.protocol === "http:") return trimmed;
+  } catch (_) {}
+  return "";
+}
+
+// Aktif oturum bilgisini Supabase SDK üzerinden güvenli biçimde önbelleğe al
+let _cachedSessionUser = { id: "guest", email: "guest" };
+(async function hydrateSessionUser() {
+  try {
+    let session = null;
+    if (window.SorBakalimAuth && typeof window.SorBakalimAuth.getSession === "function") {
+      session = await window.SorBakalimAuth.getSession();
+    } else if (window.SorBakalimData && typeof window.SorBakalimData.getSupabase === "function") {
+      const client = window.SorBakalimData.getSupabase();
+      if (client && client.auth) {
+        const res = await client.auth.getSession();
+        session = res && res.data ? res.data.session : null;
+      }
+    }
+    if (session && session.user) {
+      _cachedSessionUser = {
+        id: session.user.id || "guest",
+        email: session.user.email || "guest"
+      };
+    }
+  } catch (_) {}
+})();
 
 /* ---------- ayarlar (index.html'den gelir) ---------- */
 let setup = {};
@@ -185,19 +212,14 @@ function saveMatchSnapshot(forceCompleted = false) {
     const answered = usedCount();
     const isCompleted = forceCompleted || (TOTAL > 0 && answered === TOTAL);
 
-    // Aktif kullanıcıyı al (Supabase oturumu veya misafir)
-    let userId = "guest";
-    let userEmail = "guest";
-    try {
-      const sbToken = localStorage.getItem("sb-fzxrqvobatablbtssggo-auth-token");
-      if (sbToken) {
-        const parsed = JSON.parse(sbToken);
-        if (parsed && parsed.user) {
-          userId = parsed.user.id || "guest";
-          userEmail = parsed.user.email || "guest";
-        }
-      }
-    } catch (_) {}
+    // Aktif kullanıcıyı önbelleğe alınmış Supabase oturumundan al (veya misafir)
+    const userId = _cachedSessionUser.id || "guest";
+    const userEmail = _cachedSessionUser.email || "guest";
+
+    const usedLifelinesCopy = {
+      0: (state.usedLifelines && Array.isArray(state.usedLifelines[0])) ? state.usedLifelines[0].slice() : [],
+      1: (state.usedLifelines && Array.isArray(state.usedLifelines[1])) ? state.usedLifelines[1].slice() : []
+    };
 
     const snapshot = {
       id: setup.matchId,
@@ -222,6 +244,7 @@ function saveMatchSnapshot(forceCompleted = false) {
       totalQuestions: TOTAL,
       answeredCount: answered,
       used: { ...state.used },
+      usedLifelines: usedLifelinesCopy,
       lifelines: setup.lifelines || { 1: [], 2: [] },
       status: isCompleted ? "Tamamlandı" : "Devam Ediyor",
       setup: { ...setup }
@@ -314,19 +337,22 @@ function renderBoard() {
     `;
     return;
   }
-  $("boardGrid").innerHTML = CATS.map(c => `
+  $("boardGrid").innerHTML = CATS.map(c => {
+    const safeImg = sanitizeImageUrl(c.img);
+    return `
     <div class="board-column">
       <div class="column-header">
-        ${c.img ? `<img src="${esc(c.img)}" alt="" class="cat-icon-img" style="width:24px;height:24px;object-fit:cover;border-radius:4px;vertical-align:middle;margin-right:6px;">` : `<span class="cat-icon">${esc(c.emoji || '🎯')}</span>`}
+        ${safeImg ? `<img src="${esc(safeImg)}" alt="" class="cat-icon-img" style="width:24px;height:24px;object-fit:cover;border-radius:4px;vertical-align:middle;margin-right:6px;">` : `<span class="cat-icon">${esc(c.emoji || '🎯')}</span>`}
         <span class="cat-title">${esc(c.name || c.id)}</span>
       </div>
       <div class="tiles-container">
         ${(c.items || []).map((it, i) => state.used[c.id + "-" + i]
-          ? `<span class="point-tile used">${it.p}</span>`
-          : `<a class="point-tile" href="soru.html?c=${encodeURIComponent(c.id)}&i=${i}">${it.p}</a>`
+          ? `<span class="point-tile used notranslate" translate="no">${it.p}</span>`
+          : `<a class="point-tile notranslate" translate="no" href="soru.html?c=${encodeURIComponent(c.id)}&i=${i}">${it.p}</a>`
         ).join("")}
       </div>
-    </div>`).join("");
+    </div>`;
+  }).join("");
 }
 
 function refreshBar() {

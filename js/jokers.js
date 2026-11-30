@@ -241,9 +241,10 @@
   let aiOnCloseCb = null;
   let aiOnExpireCb = null;
 
-  // 15-second session state
+  // 15-second wall-clock session state (closing modal never pauses or extends the window)
   let aiDurationSecs = AI_DEFAULT_DURATION;
   let aiRemainingSecs = AI_DEFAULT_DURATION;
+  let aiExpiresAt = 0;
   let aiSessionStarted = false;
   let aiSessionExpired = false;
   let aiTimerInterval = null;
@@ -258,9 +259,24 @@
     const cfg = window.SOR_BAKALIM_TTS_CONFIG || {};
     return {
       endpoint: typeof cfg.endpoint === "string" && cfg.endpoint.trim() ? cfg.endpoint.trim() : "/api/tts",
-      voiceId: typeof cfg.voiceId === "string" ? cfg.voiceId.trim() : "",
       modelId: typeof cfg.modelId === "string" && cfg.modelId.trim() ? cfg.modelId.trim() : "eleven_multilingual_v2"
     };
+  }
+
+  async function getSupabaseAccessToken() {
+    try {
+      if (window.SorBakalimAuth && typeof window.SorBakalimAuth.getSession === "function") {
+        const sess = await window.SorBakalimAuth.getSession();
+        if (sess && sess.access_token) return sess.access_token;
+      }
+      if (window.supabaseClient && window.supabaseClient.auth && typeof window.supabaseClient.auth.getSession === "function") {
+        const res = await window.supabaseClient.auth.getSession();
+        if (res && res.data && res.data.session && res.data.session.access_token) {
+          return res.data.session.access_token;
+        }
+      }
+    } catch (_) {}
+    return null;
   }
 
   function stopSpeaking() {
@@ -313,6 +329,14 @@
       return;
     }
 
+    const accessToken = await getSupabaseAccessToken();
+    if (!accessToken || !aiVoiceEnabled || aiSessionExpired || !aiModalEl || !aiModalEl.classList.contains("is-open")) {
+      if (aiVoiceEnabled && !aiSessionExpired && aiModalEl && aiModalEl.classList.contains("is-open")) {
+        speakWithBrowserFallback(text);
+      }
+      return;
+    }
+
     const controller = typeof AbortController !== "undefined" ? new AbortController() : null;
     currentTtsAbort = controller;
     let timeoutId = null;
@@ -326,11 +350,13 @@
 
       const res = await fetch(cfg.endpoint, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${accessToken}`
+        },
         body: JSON.stringify({
           text: String(text).slice(0, 420),
           languageCode: "tr",
-          voiceId: cfg.voiceId || undefined,
           modelId: cfg.modelId
         }),
         signal: controller ? controller.signal : undefined
@@ -603,26 +629,41 @@
     }, 1150);
   }
 
+  function syncWallClockRemaining() {
+    if (!aiSessionStarted || !aiExpiresAt) return aiRemainingSecs;
+    aiRemainingSecs = Math.max(0, Math.ceil((aiExpiresAt - Date.now()) / 1000));
+    return aiRemainingSecs;
+  }
+
   function startAICountdown() {
     clearAITimers();
     if (aiSessionExpired) return;
+    if (!aiExpiresAt) {
+      aiExpiresAt = Date.now() + aiDurationSecs * 1000;
+    }
+    syncWallClockRemaining();
     paintAITimerUI();
+    if (aiRemainingSecs <= 0) {
+      expireAISession();
+      return;
+    }
     aiTimerInterval = setInterval(() => {
-      if (aiSessionExpired || !aiModalEl || !aiModalEl.classList.contains("is-open")) {
+      if (aiSessionExpired) {
         clearAITimers();
         return;
       }
-      aiRemainingSecs--;
+      syncWallClockRemaining();
       paintAITimerUI();
       if (aiRemainingSecs <= 0) {
         expireAISession();
       }
-    }, 1000);
+    }, 250);
   }
 
   function beginAISession() {
     if (!aiModalEl || !aiContext || aiSessionExpired) return;
     aiSessionStarted = true;
+    aiExpiresAt = Date.now() + aiDurationSecs * 1000;
 
     const gate = aiModalEl.querySelector("#aiPreStartGate");
     const chatBody = aiModalEl.querySelector("#aiChatBody");
@@ -644,7 +685,11 @@
   }
 
   function closeAIDostum() {
-    clearAITimers();
+    // Stop audio immediately; keep wall-clock expiration running if session started
+    if (aiAutoCloseTimer) {
+      clearTimeout(aiAutoCloseTimer);
+      aiAutoCloseTimer = null;
+    }
     stopSpeaking();
     if (aiModalEl) {
       aiModalEl.style.display = "none";
@@ -678,7 +723,13 @@
       aiHistory = [];
       aiSessionStarted = false;
       aiSessionExpired = false;
+      aiExpiresAt = 0;
       aiRemainingSecs = aiDurationSecs;
+    }
+
+    if (aiSessionStarted && aiExpiresAt && Date.now() >= aiExpiresAt) {
+      expireAISession();
+      return;
     }
 
     if (aiSessionExpired) {
@@ -700,7 +751,7 @@
               </div>
             </div>
             <div class="ai-dostum-header-actions">
-              <span class="ai-timer-badge" id="aiTimerBadge" aria-live="off">⏱️ 00:15</span>
+              <span class="ai-timer-badge notranslate" id="aiTimerBadge" translate="no" aria-live="off">⏱️ 00:15</span>
               <button type="button" class="ai-voice-toggle" id="aiVoiceToggle" aria-pressed="true" title="Sesli Okumayı Aç/Kapat">🔊</button>
               <button type="button" class="ai-close-btn" id="aiCloseBtn" aria-label="Kapat">✕</button>
             </div>

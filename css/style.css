@@ -6418,16 +6418,17 @@ body.game-body .modal-card,
     flex: 1 0 auto !important;
     width: 100% !important;
     height: auto !important;
-    overflow-x: hidden !important;
+    overflow-x: auto !important;
+    -webkit-overflow-scrolling: touch;
     overflow-y: visible !important;
     padding: 10px !important;
   }
 
   body.game-body .board-grid {
     display: grid !important;
-    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-    min-width: 0 !important;
-    width: 100% !important;
+    grid-template-columns: repeat(6, minmax(138px, 1fr)) !important;
+    min-width: 878px !important;
+    width: max-content !important;
     height: auto !important;
     gap: 10px !important;
   }
@@ -8031,19 +8032,19 @@ body.game-body:has(.q-wrap) {
     width: 100% !important;
     max-width: 100% !important;
     margin: 14px auto 4px !important;
-    padding: 0 !important;
+    padding: 0 0 18px !important;
     display: flex !important;
     flex-direction: column !important;
     gap: 10px !important;
-    overflow: hidden !important;
+    overflow: visible !important;
   }
 
   .q-frame {
     flex: 1 1 0 !important;
     min-height: 0 !important;
-    padding: 34px 14px 40px !important;
+    padding: 34px 14px 44px !important;
     gap: 8px !important;
-    margin-bottom: 14px !important;
+    margin-bottom: 16px !important;
   }
 
   .q-frame img {
@@ -8423,4 +8424,64 @@ svg {
   color: #5C3D2B;
   cursor: not-allowed;
   opacity: 0.78;
+}
+
+
+/* ==========================================================================
+   RTL & GOOGLE TRANSLATE LAYOUT STABILITY GUARDS ([dir="rtl"] / .translated-rtl)
+   ========================================================================== */
+html[dir="rtl"] .q-pts,
+html.translated-rtl .q-pts {
+  right: auto !important;
+  left: 22px !important;
+}
+
+@media (max-width: 768px) {
+  html[dir="rtl"] .q-pts,
+  html.translated-rtl .q-pts {
+    left: 10px !important;
+  }
+}
+
+html[dir="rtl"] .q-left,
+html.translated-rtl .q-left {
+  left: auto !important;
+  right: 24px !important;
+}
+
+html[dir="rtl"] .q-right,
+html.translated-rtl .q-right {
+  right: auto !important;
+  left: 24px !important;
+}
+
+html[dir="rtl"] .q-timer,
+html.translated-rtl .q-timer,
+html[dir="rtl"] .score-box,
+html.translated-rtl .score-box,
+html[dir="rtl"] .ai-timer-badge,
+html.translated-rtl .ai-timer-badge {
+  direction: ltr;
+}
+
+html[dir="rtl"] .card .info-btn,
+html.translated-rtl .card .info-btn {
+  right: auto;
+  left: 10px;
+}
+
+html[dir="rtl"] .card .tick,
+html.translated-rtl .card .tick {
+  left: auto;
+  right: 10px;
+}
+
+html[dir="rtl"] .game-topbar,
+html.translated-rtl .game-topbar {
+  direction: rtl;
+}
+
+html[dir="rtl"] .team-name,
+html.translated-rtl .team-name {
+  text-align: start !important;
 }

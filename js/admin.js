@@ -455,23 +455,25 @@
         (q.category && q.category.toLowerCase() === cat.name.toLowerCase())
       ).length;
 
-      const hasImg = cat.img && cat.img.trim().length > 5;
+      const safeCatImg = sanitizeImageUrl(cat.img);
+      const hasImg = safeCatImg.length > 5;
+      const safeCatId = escapeHtml(cat.id);
 
       return `
-        <div class="cat-admin-card" data-cat-id="${cat.id}">
+        <div class="cat-admin-card" data-cat-id="${safeCatId}">
           <div class="cat-card-top">
             <div class="cat-emoji-avatar">
-              ${hasImg ? `<img src="${escapeHtml(cat.img)}" alt="${escapeHtml(cat.name)}">` : (cat.emoji || '🎯')}
+              ${hasImg ? `<img src="${escapeHtml(safeCatImg)}" alt="${escapeHtml(cat.name)}">` : escapeHtml(cat.emoji || '🎯')}
             </div>
             <div class="cat-card-details">
               <h4 class="cat-card-title" title="${escapeHtml(cat.name)}">${escapeHtml(cat.name)}</h4>
-              <span class="cat-card-slug">id: ${escapeHtml(cat.id)}</span>
+              <span class="cat-card-slug">id: ${safeCatId}</span>
               <p class="cat-card-desc" title="${escapeHtml(cat.info)}">${escapeHtml(cat.info || 'Açıklama belirtilmedi.')}</p>
             </div>
           </div>
           <div class="cat-card-bottom">
             <span class="cat-q-badge">${qCount} Soru</span>
-            <button type="button" class="btn btn-danger btn-sm" onclick="window.SorBakalimAdmin.deleteCategory('${cat.id}')" title="Bu kategoriyi ve tüm sorularını sil">
+            <button type="button" class="btn btn-danger btn-sm" data-action="delete-category" data-cat-id="${safeCatId}" title="Bu kategoriyi ve tüm sorularını sil">
               Sil
             </button>
           </div>
@@ -515,7 +517,7 @@
         ${categories.map(c => {
           const count = questions.filter(q => q.categoryId === c.id || (q.category && q.category.toLowerCase() === c.name.toLowerCase())).length;
           return `<option value="${escapeHtml(c.id)}" ${curFilter === c.id ? 'selected' : ''}>
-            ${c.emoji || '🏷️'} ${escapeHtml(c.name)} (${count})
+            ${escapeHtml(c.emoji || '🏷️')} ${escapeHtml(c.name)} (${count})
           </option>`;
         }).join('')}
       `;
@@ -794,46 +796,47 @@
       const cat = categories.find(c => c.id === q.categoryId || (c.name && q.category && c.name.toLowerCase() === q.category.toLowerCase()));
       const catDisplayName = cat ? cat.name : (q.category || 'Genel');
       const emoji = cat ? (cat.emoji || '🎯') : (q.categoryEmoji || '🏷️');
-      const pointClass = `pts-badge-${q.points}`;
-      const qImg = (q.question_image || q.imageUrl || '').trim();
-      const aImg = (q.answer_image || '').trim();
+      const pointClass = `pts-badge-${parseInt(q.points, 10) || 200}`;
+      const qImg = sanitizeImageUrl(q.question_image || q.imageUrl || '');
+      const aImg = sanitizeImageUrl(q.answer_image || '');
       const hasQuestionImage = qImg.length > 5;
       const hasAnswerImage = aImg.length > 5;
+      const safeQId = escapeHtml(q.id);
 
       return `
-        <tr data-id="${q.id}">
+        <tr data-id="${safeQId}">
           <td class="td-id">#${idx + 1}</td>
           <td class="td-category">
             <span class="cat-chip">
-              <span>${emoji}</span>
+              <span>${escapeHtml(emoji)}</span>
               <span>${escapeHtml(catDisplayName)}</span>
             </span>
           </td>
           <td class="td-question">
             <div class="q-text-bold">${escapeHtml(q.question)}</div>
             ${hasQuestionImage ? `
-              <div class="q-image-thumbnail" onclick="window.SorBakalimAdmin.viewQuestionImage('${q.id}')">
+              <div class="q-image-thumbnail" data-action="view-question-img" data-id="${safeQId}">
                 Soru Görseli
               </div>
             ` : ''}
             ${hasAnswerImage ? `
-              <div class="q-image-thumbnail" onclick="window.SorBakalimAdmin.viewAnswerImage('${q.id}')">
+              <div class="q-image-thumbnail" data-action="view-answer-img" data-id="${safeQId}">
                 Cevap Görseli
               </div>
             ` : ''}
           </td>
           <td class="td-points">
-            <span class="pts-badge ${pointClass}">${q.points} Puan</span>
+            <span class="pts-badge ${pointClass}">${parseInt(q.points, 10) || 200} Puan</span>
           </td>
           <td class="td-answer" title="${escapeHtml(q.answer)}">
             ${escapeHtml(q.answer)}
           </td>
           <td class="td-actions">
             <div class="actions-wrap">
-              <button type="button" class="btn-table-action btn-edit" onclick="window.SorBakalimAdmin.editQuestion('${q.id}')" title="Soruyu Düzenle">
+              <button type="button" class="btn-table-action btn-edit" data-action="edit-question" data-id="${safeQId}" title="Soruyu Düzenle">
                 Düzenle
               </button>
-              <button type="button" class="btn-table-action btn-delete" onclick="window.SorBakalimAdmin.deleteQuestion('${q.id}')" title="Soruyu Sil">
+              <button type="button" class="btn-table-action btn-delete" data-action="delete-question" data-id="${safeQId}" title="Soruyu Sil">
                 Sil
               </button>
             </div>
@@ -1087,9 +1090,21 @@
     });
   }
 
+  function sanitizeImageUrl(url) {
+    if (!url || typeof url !== 'string') return '';
+    const trimmed = url.trim();
+    if (!trimmed) return '';
+    if (/^data:image\/(png|jpeg|jpg|webp|gif);base64,/i.test(trimmed)) return trimmed;
+    try {
+      const parsed = new URL(trimmed, window.location.origin);
+      if (parsed.protocol === 'https:' || parsed.protocol === 'http:') return trimmed;
+    } catch (_) {}
+    return '';
+  }
+
   function viewQuestionImage(id) {
     const q = questions.find(item => item.id === id);
-    const imgUrl = q && (q.question_image || q.imageUrl);
+    const imgUrl = sanitizeImageUrl(q && (q.question_image || q.imageUrl));
     if (!imgUrl || !el.imageModal || !el.modalPreviewPic) return;
     el.modalPreviewPic.src = imgUrl;
     openModal(el.imageModal);
@@ -1097,15 +1112,16 @@
 
   function viewAnswerImage(id) {
     const q = questions.find(item => item.id === id);
-    const imgUrl = q && q.answer_image;
+    const imgUrl = sanitizeImageUrl(q && q.answer_image);
     if (!imgUrl || !el.imageModal || !el.modalPreviewPic) return;
     el.modalPreviewPic.src = imgUrl;
     openModal(el.imageModal);
   }
 
   function viewImageModal(url) {
-    if (!url || !el.imageModal || !el.modalPreviewPic) return;
-    el.modalPreviewPic.src = url;
+    const safeUrl = sanitizeImageUrl(url);
+    if (!safeUrl || !el.imageModal || !el.modalPreviewPic) return;
+    el.modalPreviewPic.src = safeUrl;
     openModal(el.imageModal);
   }
 
@@ -1253,10 +1269,10 @@
       const safeSubject = escapeHtml(msg.subject || 'Genel İletişim');
       const safeDate = escapeHtml(msg.dateFormatted || (msg.date ? new Date(msg.date).toLocaleString('tr-TR') : ''));
       const safeMessage = escapeHtml(msg.message || '');
-      const msgId = msg.id || 'msg_' + idx;
+      const safeMsgId = escapeHtml(msg.id || 'msg_' + idx);
 
       return `
-        <div class="message-item-card" data-id="${msgId}" style="background: #FFF9F2; border: 2px solid var(--border-color); box-shadow: 0 3px 0 var(--border-color); border-radius: var(--radius-md); padding: 16px; position: relative;">
+        <div class="message-item-card" data-id="${safeMsgId}" style="background: #FFF9F2; border: 2px solid var(--border-color); box-shadow: 0 3px 0 var(--border-color); border-radius: var(--radius-md); padding: 16px; position: relative;">
           <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 10px; flex-wrap: wrap; gap: 8px;">
             <div>
               <span style="display: inline-block; font-size: 0.78rem; font-weight: 800; background: var(--primary-orange-light); color: var(--primary-orange-deep); padding: 2px 8px; border-radius: 9999px; border: 1px solid var(--border-color); margin-bottom: 4px;">
@@ -1273,7 +1289,7 @@
               <span style="font-size: 0.78rem; font-weight: 600; color: var(--text-dim); display: block; margin-bottom: 6px;">
                 ${safeDate}
               </span>
-              <button type="button" class="btn btn-danger btn-sm" onclick="window.SorBakalimAdmin.deleteSingleMessage('${msgId}')" title="Bu mesajı sil" style="padding: 4px 10px; font-size: 0.78rem;">
+              <button type="button" class="btn btn-danger btn-sm" data-action="delete-message" data-msg-id="${safeMsgId}" title="Bu mesajı sil" style="padding: 4px 10px; font-size: 0.78rem;">
                 Sil
               </button>
             </div>
@@ -1313,6 +1329,38 @@
   // ==========================================================================
 
   function setupEventListeners() {
+    // Delegated clicks for category cards, questions table, and messages list (XSS-safe)
+    if (el.categoryCardsGrid) {
+      el.categoryCardsGrid.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-action="delete-category"]');
+        if (btn && btn.dataset.catId) {
+          promptDeleteCategory(btn.dataset.catId);
+        }
+      });
+    }
+
+    if (el.questionsTableBody) {
+      el.questionsTableBody.addEventListener('click', (e) => {
+        const target = e.target.closest('[data-action]');
+        if (!target || !target.dataset.id) return;
+        const action = target.dataset.action;
+        const id = target.dataset.id;
+        if (action === 'view-question-img') viewQuestionImage(id);
+        else if (action === 'view-answer-img') viewAnswerImage(id);
+        else if (action === 'edit-question') startEditQuestion(id);
+        else if (action === 'delete-question') promptDeleteQuestion(id);
+      });
+    }
+
+    if (el.messagesListContainer) {
+      el.messagesListContainer.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-action="delete-message"]');
+        if (btn && btn.dataset.msgId) {
+          deleteSingleMessage(btn.dataset.msgId);
+        }
+      });
+    }
+
     // Category Form Submit
     if (el.categoryForm) {
       el.categoryForm.addEventListener('submit', handleCategorySubmit);
@@ -1532,10 +1580,7 @@
         }
 
         try {
-          const { data: { user: adminUser } } = await supabase.auth.getUser();
-          const isSelfAdmin = Boolean(adminUser && adminUser.email && emailValue === adminUser.email.toLowerCase());
-
-          // 1. Öncelikli olarak güvenli RPC çağrısını dene
+          // Yalnızca sunucu doğrulamalı SECURITY DEFINER RPC kullan (istemciden doğrudan upsert yapılmaz)
           const { data: rpcData, error: rpcError } = await supabase.rpc('admin_add_credits', {
             target_email: emailValue,
             amount: parsedAmount
@@ -1549,54 +1594,25 @@
             return;
           }
 
-          // 2. Kendi admin hesabı için satır yoksa veya RPC 0 satır döndürdüyse doğrudan upsert dene
-          if (isSelfAdmin && adminUser) {
-            const { data: existingRow } = await supabase
-              .from('user_game_credits')
-              .select('games_remaining, total_purchased')
-              .eq('user_id', adminUser.id)
-              .maybeSingle();
-
-            const curRemaining = (existingRow && typeof existingRow.games_remaining === 'number') ? existingRow.games_remaining : 0;
-            const curPurchased = (existingRow && typeof existingRow.total_purchased === 'number') ? existingRow.total_purchased : 0;
-            const nextRemaining = curRemaining + parsedAmount;
-            const nextPurchased = curPurchased + parsedAmount;
-
-            const { data: upserted, error: upsertErr } = await supabase
-              .from('user_game_credits')
-              .upsert({
-                user_id: adminUser.id,
-                email: adminUser.email,
-                games_remaining: nextRemaining,
-                total_purchased: nextPurchased
-              }, { onConflict: 'user_id' })
-              .select('games_remaining')
-              .single();
-
-            if (!upsertErr && upserted) {
-              const finalBal = upserted.games_remaining;
-              const successMsg = `${emailValue} hesabına +${parsedAmount} oyun hakkı eklendi. Yeni bakiye: ${finalBal}`;
-              showAdminCreditResult(successMsg, true);
-              showToast(`Oyun hakkı eklendi! Yeni bakiye: ${finalBal}`, "success");
-              await refreshAdminOwnCredits();
-              return;
-            }
-
-            // Eğer ilk RPC başarısız olduysa ve yukarıda satır oluşturulamadıysa net Türkçe hata göster
-            const detailErr = (rpcError && rpcError.message) || (upsertErr && upsertErr.message) || "Yönetici hesabı için kredi satırı bulunamadı veya güncellenemedi.";
-            showAdminCreditResult(`Hata: ${detailErr}`, false);
-            showToast(`Hata: ${detailErr}`, "error");
-            return;
+          if (rpcError) {
+            console.warn("admin_add_credits RPC hatası:", rpcError.message);
           }
 
-          // 3. Başka bir kullanıcı için RPC hata verdiyse veya 0 satır güncellediyse net Türkçe hata göster
-          const errMsg = rpcError
-            ? `Hata: ${rpcError.message || 'Oyun hakkı eklenemedi.'}`
-            : `Hata: '${emailValue}' e-posta adresine ait kayıt bulunamadı. Kullanıcının önce kayıt olup giriş yapması gerekir.`;
-          showAdminCreditResult(errMsg, false);
-          showToast(errMsg, "error");
+          const rawErr = String((rpcError && rpcError.message) || "").toLowerCase();
+          let errMsg = `'${emailValue}' e-posta adresine ait kayıt bulunamadı. Kullanıcının önce kayıt olup giriş yapması gerekir.`;
+          if (rawErr.includes("unauthorized") || rawErr.includes("forbidden") || rawErr.includes("permission")) {
+            errMsg = "Bu işlem için yönetici yetkisi gerekiyor.";
+          } else if (rawErr.includes("not found") || rawErr.includes("no user")) {
+            errMsg = `'${emailValue}' e-posta adresine ait kullanıcı bulunamadı.`;
+          } else if (rpcError) {
+            errMsg = "Oyun hakkı eklenirken bir sunucu hatası oluştu. Lütfen tekrar deneyin.";
+          }
+
+          showAdminCreditResult(`Hata: ${errMsg}`, false);
+          showToast(`Hata: ${errMsg}`, "error");
         } catch (err) {
-          const errMsg = `İşlem hatası: ${err.message || err}`;
+          console.warn("admin_add_credits istisnası:", err);
+          const errMsg = "İşlem sırasında bağlantı hatası oluştu. Lütfen tekrar deneyin.";
           showAdminCreditResult(errMsg, false);
           showToast(errMsg, "error");
         } finally {

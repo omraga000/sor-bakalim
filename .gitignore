@@ -4,6 +4,7 @@
 .env
 .env.*
 *.env
+!.env.example
 tests/*.local.*
 tests/credentials.*
 tests/*.secret.*
@@ -15,3 +16,6 @@ node_modules/
 # Local agent skills (keep out of git history and production deploys)
 .agent/
 .agents/
+
+# Temporary viewport/debug check harnesses
+_vp_*.html

@@ -19,7 +19,7 @@
   <nav class="nav">
     <a class="logo" href="index.html" title="Sor Bakalım Ana Sayfası">
       <img src="img/logo.png" alt="Sor Bakalım" class="logo-img">
-      <span>Sor Bakalım</span>
+      <span class="notranslate" translate="no">Sor Bakalım</span>
     </a>
     <a class="play" href="index.html#oyun">Oyna</a>
     <a class="link on" href="oyunlarim.html">Oyunlarım</a>
@@ -192,23 +192,26 @@
     }
   }
 
+  // Update guest notice using SorBakalimAuth.getSession() cleanly
+  async function syncGuestNoticeBanner() {
+    let isGuest = true;
+    try {
+      if (window.SorBakalimAuth && typeof window.SorBakalimAuth.getSession === "function") {
+        const session = await window.SorBakalimAuth.getSession();
+        if (session && session.user) isGuest = false;
+      }
+    } catch (_) {}
+    const banner = $("guestNoticeBanner");
+    if (banner) banner.style.display = isGuest ? "flex" : "none";
+  }
+
   // Render Saved Games Grid & Statistics
   function renderGames() {
     const list = getSavedGames();
     const grid = $("savedGamesGrid");
     const emptyState = $("emptyState");
 
-    // Check auth status for guest notice
-    let isGuest = true;
-    try {
-      const sbToken = localStorage.getItem("sb-fzxrqvobatablbtssggo-auth-token");
-      if (sbToken) {
-        const parsed = JSON.parse(sbToken);
-        if (parsed && parsed.user) isGuest = false;
-      }
-    } catch (_) {}
-
-    $("guestNoticeBanner").style.display = isGuest ? "flex" : "none";
+    syncGuestNoticeBanner();
 
     // Update Stats Pills
     const inProgressCount = list.filter(g => g.status === "Devam Ediyor").length;
@@ -247,8 +250,10 @@
         </span>
       `).join("");
 
+      const safeGameId = escapeHtml(game.id);
+
       return `
-        <div class="saved-game-card" data-id="${escapeHtml(game.id)}">
+        <div class="saved-game-card" data-id="${safeGameId}">
           
           <div>
             <!-- Header: Title & Badges & Delete -->
@@ -258,7 +263,7 @@
                 <span class="game-status-pill ${isCompleted ? 'completed' : 'in-progress'}">
                   ${isCompleted ? '✓ Tamamlandı' : '⏳ Devam Ediyor'}
                 </span>
-                <button type="button" class="game-delete-btn" onclick="window.SorBakalimLibrary.promptDelete('${escapeHtml(game.id)}')" title="Bu oyunu sil">
+                <button type="button" class="game-delete-btn" data-action="delete" data-game-id="${safeGameId}" title="Bu oyunu sil">
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
                 </button>
               </div>
@@ -279,12 +284,12 @@
             <div class="game-teams-score-box">
               <div class="game-team-score-col team-1-col">
                 <span class="team-label" title="${escapeHtml(team1Name)}">${escapeHtml(team1Name)}</span>
-                <span class="team-score-pts">${team1Score}</span>
+                <span class="team-score-pts notranslate" translate="no">${team1Score}</span>
               </div>
-              <div class="game-vs-badge">VS</div>
+              <div class="game-vs-badge notranslate" translate="no">VS</div>
               <div class="game-team-score-col team-2-col">
                 <span class="team-label" title="${escapeHtml(team2Name)}">${escapeHtml(team2Name)}</span>
-                <span class="team-score-pts">${team2Score}</span>
+                <span class="team-score-pts notranslate" translate="no">${team2Score}</span>
               </div>
             </div>
 
@@ -302,11 +307,11 @@
 
           <!-- Actions -->
           <div class="game-card-actions">
-            <button type="button" class="btn-resume" onclick="window.SorBakalimLibrary.resume('${escapeHtml(game.id)}')">
+            <button type="button" class="btn-resume" data-action="resume" data-game-id="${safeGameId}">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>
               <span>Kaldığın Yerden Devam Et</span>
             </button>
-            <button type="button" class="btn-replay" onclick="window.SorBakalimLibrary.replay('${escapeHtml(game.id)}')">
+            <button type="button" class="btn-replay" data-action="replay" data-game-id="${safeGameId}">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="23 4 23 10 17 10"></polyline><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path></svg>
               <span>Baştan Oyna</span>
             </button>
@@ -337,10 +342,18 @@
     };
     setup.matchId = match.id;
 
+    const restoredLifelines = {
+      0: (match.usedLifelines && Array.isArray(match.usedLifelines[0])) ? match.usedLifelines[0].slice() : [],
+      1: (match.usedLifelines && Array.isArray(match.usedLifelines[1])) ? match.usedLifelines[1].slice() : []
+    };
+
     const state = {
+      matchId: match.id,
       score: [match.score ? match.score[0] : 0, match.score ? match.score[1] : 0],
       turn: match.turn || 0,
       used: match.used || {},
+      usedLifelines: restoredLifelines,
+      finished: false,
       msg: `"${match.gameName || 'Özel Maç'}" oyununa kaldığınız yerden devam ediyorsunuz!`
     };
 
@@ -375,7 +388,7 @@
       team2: match.team2 || "İkinci Takım",
       cats: match.cats || [],
       categoriesData: (match.setup && Array.isArray(match.setup.categoriesData)) ? match.setup.categoriesData : undefined,
-      lifelines: match.lifelines || { 1: ["double", "call", "pit"], 2: ["double", "call", "pit"] },
+      lifelines: match.lifelines || { 1: ["double", "ai", "rest"], 2: ["double", "ai", "rest"] },
       matchId: existingMatchId,
       createdAt: match.createdAt || nowIso
     };
@@ -385,6 +398,7 @@
       score: [0, 0],
       turn: 0,
       used: {},
+      usedLifelines: { 0: [], 1: [] },
       finished: false,
       msg: `"${match.gameName || 'Özel Maç'}" baştan başlatıldı! Her iki takıma da başarılar dileriz.`
     };
@@ -396,6 +410,7 @@
       score: [0, 0],
       turn: 0,
       used: {},
+      usedLifelines: { 0: [], 1: [] },
       answeredCount: 0,
       status: "Devam Ediyor",
       updatedAt: nowIso,
@@ -438,6 +453,20 @@
 
   $("cancelDeleteBtn").onclick = closeDeleteModal;
   $("confirmDeleteBtn").onclick = confirmDelete;
+
+  // Delegated card actions (XSS-safe, no inline onclick string interpolation)
+  const savedGamesGridEl = $("savedGamesGrid");
+  if (savedGamesGridEl) {
+    savedGamesGridEl.addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-action][data-game-id]");
+      if (!btn) return;
+      const action = btn.dataset.action;
+      const gameId = btn.dataset.gameId;
+      if (action === "resume") resumeGame(gameId);
+      else if (action === "replay") replayGame(gameId);
+      else if (action === "delete") promptDelete(gameId);
+    });
+  }
 
   window.addEventListener("click", e => {
     if (e.target === $("deleteModal")) closeDeleteModal();

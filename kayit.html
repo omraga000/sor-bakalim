@@ -19,7 +19,7 @@
   <nav class="nav">
     <a class="logo" href="index.html" title="Sor Bakalım Ana Sayfası">
       <img src="img/logo.png" alt="Sor Bakalım" class="logo-img">
-      <span>Sor Bakalım</span>
+      <span class="notranslate" translate="no">Sor Bakalım</span>
     </a>
     <a class="play" href="index.html#oyun">Oyna</a>
     <a class="link" href="oyunlarim.html">Oyunlarım</a>
@@ -136,7 +136,7 @@
       <!-- Terms Checkbox -->
       <label class="lg-check" style="margin-bottom: 20px;">
         <input type="checkbox" id="termsCheck" checked>
-        <span><a href="#" onclick="event.preventDefault(); alert('Sor Bakalım eğlenceli ve güvenli bir bilgi yarışması platformudur. Kullanıcı verileri gizlilik esaslarına uygun olarak güvenle saklanır.');">Kullanım şartlarını</a> kabul ediyorum</span>
+        <span><a href="#" id="openTermsModalLink">Kullanım şartlarını</a> kabul ediyorum</span>
       </label>
 
       <!-- Submit Button with Spinner -->
@@ -157,6 +157,22 @@
     </form>
   </section>
 </main>
+
+<!-- Terms of Use Modal -->
+<div class="modal-overlay" id="termsModal" role="dialog" aria-modal="true" aria-labelledby="termsModalTitle" style="display: none;">
+  <div class="modal-card" style="text-align: left; max-width: 480px;">
+    <h3 id="termsModalTitle" style="font-family: var(--font-display); font-size: 1.3rem; font-weight: 900; color: var(--ink-dark); margin: 0 0 10px;">📜 Kullanım Şartları ve Gizlilik</h3>
+    <p style="color: var(--ink-muted); font-size: 0.94rem; line-height: 1.55; margin: 0 0 12px;">
+      Sor Bakalım, iki takımlı ve eğlenceli bir bilgi yarışması platformudur. Hesap bilgileriniz yalnızca oturum yönetimi, oyun haklarınızın tanımlanması ve hizmet güvenliği amacıyla saklanır.
+    </p>
+    <p style="color: var(--ink-muted); font-size: 0.94rem; line-height: 1.55; margin: 0 0 18px;">
+      Üçüncü taraflarla izniniz olmadan paylaşılmaz; şifreleriniz güvenli kimlik doğrulama altyapısı üzerinde şifrelenerek korunur.
+    </p>
+    <div style="display: flex; justify-content: flex-end;">
+      <button type="button" class="primary-btn" id="closeTermsModalBtn">Anladım</button>
+    </div>
+  </div>
+</div>
 
 <!-- Toast Container -->
 <div id="toastContainer" class="toast-container" aria-live="polite"></div>
@@ -254,6 +270,31 @@
   const emailError = $("emailError");
   const passwordError = $("passwordError");
   const passwordConfirmError = $("passwordConfirmError");
+
+  // --- Terms Modal ---
+  const termsModal = $("termsModal");
+  const openTermsModalLink = $("openTermsModalLink");
+  const closeTermsModalBtn = $("closeTermsModalBtn");
+  function closeTermsModal() {
+    if (termsModal) termsModal.style.display = "none";
+  }
+  if (openTermsModalLink && termsModal) {
+    openTermsModalLink.addEventListener("click", (e) => {
+      e.preventDefault();
+      termsModal.style.display = "flex";
+    });
+  }
+  if (closeTermsModalBtn) {
+    closeTermsModalBtn.addEventListener("click", closeTermsModal);
+  }
+  if (termsModal) {
+    termsModal.addEventListener("click", (e) => {
+      if (e.target === termsModal) closeTermsModal();
+    });
+    window.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") closeTermsModal();
+    });
+  }
 
   // --- Password Show/Hide Toggles ---
   document.querySelectorAll(".lg-toggle").forEach(btn => {
@@ -423,13 +464,17 @@
       const { data, error } = await window.SorBakalimAuth.signUp(emailVal, passwordVal, fullNameVal, redirectUrl);
 
       if (error) {
-        let msg = error.message;
-        if (error.message.includes("User already registered") || error.message.includes("already exists")) {
+        console.warn("Supabase signUp hatası:", error.message);
+        const rawErr = String(error.message || "").toLowerCase();
+        let msg = "Kayıt işlemi tamamlanamadı. Lütfen bilgilerinizi kontrol edip tekrar deneyin.";
+        if (rawErr.includes("user already registered") || rawErr.includes("already exists")) {
           msg = "Bu e-posta adresi ile zaten kayıtlı bir hesap var. Lütfen giriş yapınız.";
-        } else if (error.message.includes("Password should be at least")) {
+        } else if (rawErr.includes("password should be at least")) {
           msg = "Şifreniz en az 6 karakterden oluşmalıdır.";
-        } else if (error.message.includes("rate limit") || error.status === 429) {
+        } else if (rawErr.includes("rate limit") || error.status === 429) {
           msg = "Çok fazla istek gönderildi. Lütfen bir dakika bekleyip tekrar deneyin.";
+        } else if (rawErr.includes("invalid email") || rawErr.includes("unable to validate email")) {
+          msg = "Lütfen geçerli bir e-posta adresi girin.";
         }
         showErrorBanner("Kayıt Başarısız", msg);
         return;
