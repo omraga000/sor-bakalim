@@ -24,13 +24,13 @@
     <!-- Kalan Oyun Hakkı Rozeti ve Oyun Satın Al Açılır Menüsü -->
     <div class="nav-credits-group" id="navCreditsGroup">
       <span class="remaining-games-badge credits-loading" id="remainingGamesBadge" data-credits-badge title="Kalan Oyun Hakkınız">
-        <span>🎟️ Kalan Oyun Hakkı:</span>
+        <svg class="nav-credit-svg" viewBox="0 -960 960 960" aria-hidden="true" focusable="false"><path fill="currentColor" d="M440-280h80v-80h-80v80Zm0-160h80v-80h-80v80Zm0-160h80v-80h-80v80ZM160-160q-33 0-56.5-23.5T80-240v-160q33 0 56.5-23.5T160-480q0-33-23.5-56.5T80-560v-160q0-33 23.5-56.5T160-800h640q33 0 56.5 23.5T880-720v160q-33 0-56.5 23.5T800-480q0 33 23.5 56.5T880-400v160q0 33-23.5 56.5T800-160H160Z"/></svg>
+        <span class="credit-badge-label">Hak:</span>
         <strong data-credits-count>...</strong>
       </span>
       <div class="buy-games-wrap">
-        <button type="button" class="buy-games-btn" id="buyGamesBtn" aria-haspopup="true" aria-expanded="false">
-          <span>🛒 Oyun Satın Al</span>
-          <span class="buy-caret" aria-hidden="true">▼</span>
+        <button type="button" class="buy-games-btn buy-icon-only" id="buyGamesBtn" aria-haspopup="true" aria-expanded="false" aria-label="Oyun Satın Al" title="Oyun Satın Al">
+          <svg class="buy-bag-svg" viewBox="0 -960 960 960" aria-hidden="true" focusable="false"><path fill="currentColor" d="M240-80q-33 0-56.5-23.5T160-160v-480q0-33 23.5-56.5T240-720h80q0-66 47-113t113-47q66 0 113 47t47 113h80q33 0 56.5 23.5T800-640v480q0 33-23.5 56.5T720-80H240Zm240-360q66 0 113-47t47-113h-80q0 33-23.5 56.5T480-520q-33 0-56.5-23.5T400-600h-80q0 66 47 113t113 47Zm-80-280h160q0-33-23.5-56.5T480-800q-33 0-56.5 23.5T400-720Z"/></svg>
         </button>
         <div class="buy-games-dropdown-menu" id="buyGamesMenu" style="display: none;" role="menu" aria-label="Oyun Paketleri">
           <div class="buy-dropdown-header">
@@ -99,8 +99,8 @@
     </div>
     <div class="hero-text">
       <h1>Oyun Oluştur</h1>
-      <p class="hero-lead">Arkadaşlarınla ya da ailenle oynayacağın bilgi yarışmasını dakikalar içinde hazırla.</p>
-      <p class="hero-steps">Yeni bir oyun başlatmak için <strong>“Başla”</strong> düğmesine bas, kategorilerini seç ve iki takım olarak yarış.</p>
+      <p class="hero-lead">Arkadaşlarınla ya da ailenle keyifli bir bilgi yarışmasını hemen hazırla.</p>
+      <p class="hero-steps"><strong>“Başla”</strong> düğmesine bas, kategorilerini seç ve iki takım olarak yarış.</p>
     </div>
   </section>
 
@@ -113,7 +113,7 @@
       </svg>
     </div>
     <h2>Oyun Oluştur</h2>
-    <p>Kategorilerini seç, iki takım kur ve yarışmaya başla. Her kategoride 200, 400 ve 600 puanlık sorular seni bekliyor.</p>
+    <p>Sevdiğin kategorileri seç, iki takım kur ve farklı zorluklardaki sorularla kıyasıya yarış.</p>
     <a class="hero-btn" href="#oyun">Başla</a>
   </div>
 
@@ -121,27 +121,27 @@
   <section class="game-rules-section">
       <div class="container">
           <h2>Oyun Nasıl Oynanır?</h2>
-          <p class="rules-subtitle">"Sor Bakalım" heyecan dolu bilgi yarışmasının kuralları çok basit!</p>
+          <p class="rules-subtitle">Kurallar oldukça basit, hemen oyuna katıl!</p>
           
           <div class="rules-grid">
               <div class="rule-card">
                   <h3>1. Kategori ve Puan Seçimi</h3>
-                  <p>Sırası gelen oyuncu/takım, Türk kültürü, diziler, tarih veya mutfak kategorilerinden birini ve zorluk derecesine göre puan değerini (200, 400, 600) seçer.</p>
+                  <p>Sırası gelen takım, ilgi alanına göre bir kategori ve zorluk seviyesi seçerek turu başlatır.</p>
               </div>
               
               <div class="rule-card">
                   <h3>2. Soru ve Süre</h3>
-                  <p>Seçilen kategoriye ait soru ekrana gelir. Doğru cevabı bulmak için sınırlı bir süre vardır (30 saniye). Hızlı düşünen kazanır!</p>
+                  <p>Seçilen soru ekrana gelir. Süre dolmadan takımca düşünüp doğru cevabı bulmaya çalışın.</p>
               </div>
               
               <div class="rule-card">
                   <h3>3. Puanlama ve Yarış</h3>
-                  <p>Takımlar cevabını kendi aralarında söyler. Cevap gösterilince doğru bilen takım sorunun puanını alır. Kimse bilemezse puan yok, sıra diğer takıma geçer. En yüksek puanı toplayan takım kazanır!</p>
+                  <p>Doğru cevabı bilen takım puan kazanır; kimse bilemezse sıra diğer takıma geçer. En yüksek puana ulaşan kazanır.</p>
               </div>
               
               <div class="rule-card">
                   <h3>4. Joker Hakları</h3>
-                  <p>Oyuna başlamadan önce her takım kullanmak istediği joker haklarını seçer: Cevabı İkiye Katla, Telefonla Joker, Çukur, Dinlen ve Tuzak. Jokerleri akıllıca kullanarak rakibin önüne geç!</p>
+                  <p>Joker hakları takımının öne geçmesine ve rakibi zor durumda bırakmasına yardımcı olur. Doğru anda kullanarak yarışmanın gidişatını lehine çevir.</p>
               </div>
           </div>
       </div>
@@ -151,14 +151,14 @@
   <section class="sec" id="oyun">
     <div class="sec-head">
       <h2 class="sec-title">Kategorilerini seç</h2>
-      <p>Oynamak istediğin kategorilere dokun. Oyunu başlatmak için tam 6 kategori seçmelisin.</p>
+      <p>Oynamak istediğin kategorilere dokunarak kendi yarışma tahtanı oluştur.</p>
     </div>
 
     <div class="cards" id="cards"></div>
 
     <div class="startbar">
       <span class="count" id="count">Seçilen: 0 / 6</span>
-      <span class="category-status-indicator" id="categoryStatusIndicator">Oyuna başlamak için 6 kategori seçmelisin</span>
+      <span class="category-status-indicator" id="categoryStatusIndicator">6 kategori seçmelisin</span>
     </div>
     <p class="note" id="note" aria-live="polite"></p>
   </section>
@@ -190,11 +190,26 @@
         <div class="team-lifelines" id="team1LifelinesBox">
           <h3>Birinci Takım: Joker Hakları Seç <span class="joker-counter ready" id="t1JokerCount">(3/3)</span></h3>
           <div class="lifelines-options" id="team1Lifelines">
-            <button type="button" class="lifeline-btn sel" data-team="1" data-lifeline="double">Cevabı İkiye Katla</button>
-            <button type="button" class="lifeline-btn sel" data-team="1" data-lifeline="call">Telefonla Joker</button>
-            <button type="button" class="lifeline-btn sel" data-team="1" data-lifeline="pit">Çukur</button>
-            <button type="button" class="lifeline-btn" data-team="1" data-lifeline="rest">Dinlen</button>
-            <button type="button" class="lifeline-btn" data-team="1" data-lifeline="trap">Tuzak</button>
+            <button type="button" class="lifeline-btn sel" data-team="1" data-lifeline="double">
+              <span class="joker-btn-icon"><svg class="joker-svg" viewBox="0 -960 960 960" aria-hidden="true"><path fill="currentColor" d="M120-240v-210q0-38 26-64t64-26h150v-90H120v-90h240q38 0 64 26t26 64v90q0 38-26 64t-64 26H210v90h240v90H120Zm370 0 120-240-120-240h102l70 144 70-144h102L714-480l120 240H732l-70-144-70 144H490Z"/></svg></span>
+              <span class="joker-btn-label">Cevabı İkiye Katla</span>
+              <span role="button" tabindex="0" class="joker-info-badge" data-joker-info="double" aria-label="Cevabı İkiye Katla açıklaması" aria-expanded="false">!</span>
+            </button>
+            <button type="button" class="lifeline-btn sel" data-team="1" data-lifeline="ai">
+              <span class="joker-btn-icon"><svg class="joker-svg" viewBox="0 0 64 64" aria-hidden="true"><rect fill="currentColor" x="29" y="5" width="6" height="11" rx="3"/><rect fill="currentColor" x="0" y="29" width="7" height="19" rx="3.5"/><rect fill="currentColor" x="57" y="29" width="7" height="19" rx="3.5"/><path fill="currentColor" fill-rule="evenodd" clip-rule="evenodd" d="M18 16h28a8 8 0 0 1 8 8v26a8 8 0 0 1-8 8H18a8 8 0 0 1-8-8V24a8 8 0 0 1 8-8Zm4 20a5 5 0 1 0 0-10 5 5 0 0 0 0 10Zm20 0a5 5 0 1 0 0-10 5 5 0 0 0 0 10ZM19 45h7v4h-7v-4Zm10 0h6v4h-6v-4Zm9 0h7v4h-7v-4Z"/></svg></span>
+              <span class="joker-btn-label">AI Dostum</span>
+              <span role="button" tabindex="0" class="joker-info-badge" data-joker-info="ai" aria-label="AI Dostum açıklaması" aria-expanded="false">!</span>
+            </button>
+            <button type="button" class="lifeline-btn sel" data-team="1" data-lifeline="rest">
+              <span class="joker-btn-icon"><svg class="joker-svg" viewBox="0 -960 960 960" aria-hidden="true"><path fill="currentColor" d="M510-40q-109 0-191.5-64T209-269L94-553q-9-23 2-46t35-30q23-7 45 4.5t31 33.5l73 175v-384q0-21 14.5-35.5T330-850q21 0 35.5 14.5T380-800v260h40v-340q0-21 14.5-35.5T470-930q21 0 35.5 14.5T520-880v340h40v-300q0-21 14.5-35.5T610-890q21 0 35.5 14.5T660-840v300h40v-220q0-21 14.5-35.5T750-810q21 0 35.5 14.5T800-760v430q0 121-84.5 205.5T510-40Z"/></svg></span>
+              <span class="joker-btn-label">Dinlen</span>
+              <span role="button" tabindex="0" class="joker-info-badge" data-joker-info="rest" aria-label="Dinlen açıklaması" aria-expanded="false">!</span>
+            </button>
+            <button type="button" class="lifeline-btn" data-team="1" data-lifeline="trap">
+              <span class="joker-btn-icon"><svg class="joker-svg" viewBox="0 -960 960 960" aria-hidden="true"><path fill="currentColor" d="M350-80q-117 0-198.5-81.5T70-360q0-117 81.5-198.5T350-640q24 0 47.5 4.5T443-623l34-34q15-15 35.5-15t35.5 15l15 15 24-24q28-28 67.5-28t67.5 28l18 18-56 56-18-18q-5-5-11.5-5t-11.5 5l-24 24 15 15q15 15 15 35.5T635-485l-34 34q8 22 12.5 45.5T618-358q0 116-81.5 197T350-80Zm370-620v-140h80v140h-80Zm100 100v-80h140v80H820Zm-42-82-56-56 98-98 56 56-98 98Z"/></svg></span>
+              <span class="joker-btn-label">Tuzak</span>
+              <span role="button" tabindex="0" class="joker-info-badge" data-joker-info="trap" aria-label="Tuzak açıklaması" aria-expanded="false">!</span>
+            </button>
           </div>
           <p class="joker-feedback" id="t1JokerFeedback" aria-live="polite"></p>
         </div>
@@ -202,11 +217,26 @@
         <div class="team-lifelines" id="team2LifelinesBox">
           <h3>İkinci Takım: Joker Hakları Seç <span class="joker-counter ready" id="t2JokerCount">(3/3)</span></h3>
           <div class="lifelines-options" id="team2Lifelines">
-            <button type="button" class="lifeline-btn sel" data-team="2" data-lifeline="double">Cevabı İkiye Katla</button>
-            <button type="button" class="lifeline-btn sel" data-team="2" data-lifeline="call">Telefonla Joker</button>
-            <button type="button" class="lifeline-btn sel" data-team="2" data-lifeline="pit">Çukur</button>
-            <button type="button" class="lifeline-btn" data-team="2" data-lifeline="rest">Dinlen</button>
-            <button type="button" class="lifeline-btn" data-team="2" data-lifeline="trap">Tuzak</button>
+            <button type="button" class="lifeline-btn sel" data-team="2" data-lifeline="double">
+              <span class="joker-btn-icon"><svg class="joker-svg" viewBox="0 -960 960 960" aria-hidden="true"><path fill="currentColor" d="M120-240v-210q0-38 26-64t64-26h150v-90H120v-90h240q38 0 64 26t26 64v90q0 38-26 64t-64 26H210v90h240v90H120Zm370 0 120-240-120-240h102l70 144 70-144h102L714-480l120 240H732l-70-144-70 144H490Z"/></svg></span>
+              <span class="joker-btn-label">Cevabı İkiye Katla</span>
+              <span role="button" tabindex="0" class="joker-info-badge" data-joker-info="double" aria-label="Cevabı İkiye Katla açıklaması" aria-expanded="false">!</span>
+            </button>
+            <button type="button" class="lifeline-btn sel" data-team="2" data-lifeline="ai">
+              <span class="joker-btn-icon"><svg class="joker-svg" viewBox="0 0 64 64" aria-hidden="true"><rect fill="currentColor" x="29" y="5" width="6" height="11" rx="3"/><rect fill="currentColor" x="0" y="29" width="7" height="19" rx="3.5"/><rect fill="currentColor" x="57" y="29" width="7" height="19" rx="3.5"/><path fill="currentColor" fill-rule="evenodd" clip-rule="evenodd" d="M18 16h28a8 8 0 0 1 8 8v26a8 8 0 0 1-8 8H18a8 8 0 0 1-8-8V24a8 8 0 0 1 8-8Zm4 20a5 5 0 1 0 0-10 5 5 0 0 0 0 10Zm20 0a5 5 0 1 0 0-10 5 5 0 0 0 0 10ZM19 45h7v4h-7v-4Zm10 0h6v4h-6v-4Zm9 0h7v4h-7v-4Z"/></svg></span>
+              <span class="joker-btn-label">AI Dostum</span>
+              <span role="button" tabindex="0" class="joker-info-badge" data-joker-info="ai" aria-label="AI Dostum açıklaması" aria-expanded="false">!</span>
+            </button>
+            <button type="button" class="lifeline-btn sel" data-team="2" data-lifeline="rest">
+              <span class="joker-btn-icon"><svg class="joker-svg" viewBox="0 -960 960 960" aria-hidden="true"><path fill="currentColor" d="M510-40q-109 0-191.5-64T209-269L94-553q-9-23 2-46t35-30q23-7 45 4.5t31 33.5l73 175v-384q0-21 14.5-35.5T330-850q21 0 35.5 14.5T380-800v260h40v-340q0-21 14.5-35.5T470-930q21 0 35.5 14.5T520-880v340h40v-300q0-21 14.5-35.5T610-890q21 0 35.5 14.5T660-840v300h40v-220q0-21 14.5-35.5T750-810q21 0 35.5 14.5T800-760v430q0 121-84.5 205.5T510-40Z"/></svg></span>
+              <span class="joker-btn-label">Dinlen</span>
+              <span role="button" tabindex="0" class="joker-info-badge" data-joker-info="rest" aria-label="Dinlen açıklaması" aria-expanded="false">!</span>
+            </button>
+            <button type="button" class="lifeline-btn" data-team="2" data-lifeline="trap">
+              <span class="joker-btn-icon"><svg class="joker-svg" viewBox="0 -960 960 960" aria-hidden="true"><path fill="currentColor" d="M350-80q-117 0-198.5-81.5T70-360q0-117 81.5-198.5T350-640q24 0 47.5 4.5T443-623l34-34q15-15 35.5-15t35.5 15l15 15 24-24q28-28 67.5-28t67.5 28l18 18-56 56-18-18q-5-5-11.5-5t-11.5 5l-24 24 15 15q15 15 15 35.5T635-485l-34 34q8 22 12.5 45.5T618-358q0 116-81.5 197T350-80Zm370-620v-140h80v140h-80Zm100 100v-80h140v80H820Zm-42-82-56-56 98-98 56 56-98 98Z"/></svg></span>
+              <span class="joker-btn-label">Tuzak</span>
+              <span role="button" tabindex="0" class="joker-info-badge" data-joker-info="trap" aria-label="Tuzak açıklaması" aria-expanded="false">!</span>
+            </button>
           </div>
           <p class="joker-feedback" id="t2JokerFeedback" aria-live="polite"></p>
         </div>
@@ -249,11 +279,12 @@
       <div class="final-start-container" style="margin-top: 40px;">
         <div class="setup-credit-strip">
           <span class="remaining-games-badge credits-loading" id="setupRemainingGamesBadge" data-credits-badge title="Kalan Oyun Hakkınız">
-            <span>🎟️ Kalan Oyun Hakkı:</span>
+            <svg class="nav-credit-svg" viewBox="0 -960 960 960" aria-hidden="true" focusable="false"><path fill="currentColor" d="M440-280h80v-80h-80v80Zm0-160h80v-80h-80v80Zm0-160h80v-80h-80v80ZM160-160q-33 0-56.5-23.5T80-240v-160q33 0 56.5-23.5T160-480q0-33-23.5-56.5T80-560v-160q0-33 23.5-56.5T160-800h640q33 0 56.5 23.5T880-720v160q-33 0-56.5 23.5T800-480q0 33 23.5 56.5T880-400v160q0 33-23.5 56.5T800-160H160Z"/></svg>
+            <span class="credit-badge-label">Hak:</span>
             <strong data-credits-count>...</strong>
           </span>
-          <button type="button" class="buy-games-btn" onclick="window.SorBakalimCredits && window.SorBakalimCredits.highlightBuyDropdown()">
-            <span>🛒 Oyun Satın Al</span>
+          <button type="button" class="buy-games-btn buy-icon-only" onclick="window.SorBakalimCredits && window.SorBakalimCredits.highlightBuyDropdown()" aria-label="Oyun Satın Al" title="Oyun Satın Al">
+            <svg class="buy-bag-svg" viewBox="0 -960 960 960" aria-hidden="true" focusable="false"><path fill="currentColor" d="M240-80q-33 0-56.5-23.5T160-160v-480q0-33 23.5-56.5T240-720h80q0-66 47-113t113-47q66 0 113 47t47 113h80q33 0 56.5 23.5T800-640v480q0 33-23.5 56.5T720-80H240Zm240-360q66 0 113-47t47-113h-80q0 33-23.5 56.5T480-520q-33 0-56.5-23.5T400-600h-80q0 66 47 113t113 47Zm-80-280h160q0-33-23.5-56.5T480-800q-33 0-56.5 23.5T400-720Z"/></svg>
           </button>
         </div>
         <div id="startValidationMsg" class="start-validation-msg" style="display: none;" role="alert"></div>
@@ -268,6 +299,7 @@
 <div id="toastContainer" class="toast-container" aria-live="polite"></div>
 
 <script src="js/questions.js"></script>
+<script src="js/jokers.js"></script>
 
 <script>
   const MAX_CATEGORIES = 6;
@@ -339,15 +371,24 @@
       if (savedSetup.team1 && $("team1Name")) $("team1Name").value = savedSetup.team1;
       if (savedSetup.team2 && $("team2Name")) $("team2Name").value = savedSetup.team2;
       if (savedSetup.lifelines) {
+        const norm = (arr) => (window.SorBakalimJokers && window.SorBakalimJokers.normalizeList)
+          ? window.SorBakalimJokers.normalizeList(arr)
+          : arr;
         if (Array.isArray(savedSetup.lifelines[1])) {
-          document.querySelectorAll('.lifeline-btn[data-team="1"]').forEach(btn => {
-            btn.classList.toggle("sel", savedSetup.lifelines[1].includes(btn.dataset.lifeline));
-          });
+          const list1 = norm(savedSetup.lifelines[1]).slice(0, JOKER_MAX);
+          if (list1.length > 0) {
+            document.querySelectorAll('.lifeline-btn[data-team="1"]').forEach(btn => {
+              btn.classList.toggle("sel", list1.includes(btn.dataset.lifeline));
+            });
+          }
         }
         if (Array.isArray(savedSetup.lifelines[2])) {
-          document.querySelectorAll('.lifeline-btn[data-team="2"]').forEach(btn => {
-            btn.classList.toggle("sel", savedSetup.lifelines[2].includes(btn.dataset.lifeline));
-          });
+          const list2 = norm(savedSetup.lifelines[2]).slice(0, JOKER_MAX);
+          if (list2.length > 0) {
+            document.querySelectorAll('.lifeline-btn[data-team="2"]').forEach(btn => {
+              btn.classList.toggle("sel", list2.includes(btn.dataset.lifeline));
+            });
+          }
         }
       }
     }
@@ -374,11 +415,11 @@
     const indicator = $("categoryStatusIndicator");
     if (indicator) {
       if (picked.length === REQUIRED_CATS) {
-        indicator.textContent = "✓ 6 kategori seçildi (Tamamlandı)";
+        indicator.textContent = "✓ 6 kategori seçildi";
         indicator.classList.add("ready");
       } else {
         const remaining = REQUIRED_CATS - picked.length;
-        indicator.textContent = `Oyuna başlamak için ${remaining} kategori daha seçmelisiniz`;
+        indicator.textContent = `${remaining} kategori daha seç`;
         indicator.classList.remove("ready");
       }
     }
@@ -553,7 +594,8 @@
   }
 
   document.querySelectorAll(".lifeline-btn").forEach(btn => {
-    btn.onclick = () => {
+    btn.onclick = (e) => {
+      if (e && e.target && e.target.closest(".joker-info-badge")) return;
       const team = btn.dataset.team;
       const isSelected = btn.classList.contains("sel");
       const currentSelected = getSelectedJokers(team);
@@ -567,14 +609,14 @@
       } else {
         // Attempting to select a 4th joker
         if (currentSelected.length >= JOKER_MAX) {
-          const limitMsg = `Her takım için en fazla ${JOKER_MAX} joker seçebilirsiniz. Başka bir joker seçmek için önce seçili olanlardan birini kaldırın.`;
+          const limitMsg = `En fazla ${JOKER_MAX} joker seçebilirsin. Değiştirmek için birini kaldır.`;
           if (feedbackEl) {
             feedbackEl.textContent = limitMsg;
             feedbackEl.classList.remove("shake");
             void feedbackEl.offsetWidth;
             feedbackEl.classList.add("shake");
           }
-          showToast(`Her takım için en fazla ${JOKER_MAX} joker seçebilirsiniz! Seçili bir jokeri kaldırıp değiştirebilirsiniz.`, "warning");
+          showToast(`En fazla ${JOKER_MAX} joker seçebilirsin.`, "warning");
           return;
         }
         btn.classList.add("sel");

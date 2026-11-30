@@ -2104,3 +2104,63 @@ body {
   color: #1E1B18 !important;
   border-color: #1E1B18 !important;
 }
+
+
+/* ==========================================================================
+   ANTI-SELECTION, NO BLUE HIGHLIGHT & NO IMAGE DRAG (INPUTS PRESERVED)
+   ========================================================================== */
+html,
+body,
+body *:not(input):not(textarea):not([contenteditable="true"]) {
+  user-select: none;
+  -webkit-user-select: none;
+  -moz-user-select: none;
+  -ms-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+input,
+textarea,
+[contenteditable="true"] {
+  user-select: text !important;
+  -webkit-user-select: text !important;
+  -moz-user-select: text !important;
+  -ms-user-select: text !important;
+  -webkit-touch-callout: default !important;
+}
+
+::selection {
+  background: transparent;
+  color: inherit;
+}
+
+input::selection,
+textarea::selection,
+[contenteditable="true"]::selection {
+  background: rgba(249, 115, 22, 0.28);
+  color: inherit;
+}
+
+img,
+svg {
+  -webkit-user-drag: none;
+  user-drag: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+
+/* ==========================================================================
+   UNIFIED TRANSPARENT LOGO PRESENTATION (img/logo.png)
+   ========================================================================== */
+.brand-logo-img {
+  background: transparent !important;
+  border: none !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  object-fit: contain !important;
+  max-width: 100%;
+  height: auto;
+  filter: drop-shadow(0 2px 0 rgba(42, 24, 14, 0.22));
+}

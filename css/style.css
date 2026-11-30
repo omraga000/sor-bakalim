@@ -6682,3 +6682,1745 @@ body.game-body .modal-card,
 @media (min-width: 3400px) and (min-height: 1800px) {
   html:not(.game-html) { font-size: 28px; }
 }
+
+
+/* ==========================================================================
+   CUSTOM SVG JOKERS, "!" INFO POPOVERS & AI DOSTUM (WARM COMIC UI)
+   ========================================================================== */
+
+/* --- Shared SVG Icon Styling --- */
+.joker-svg {
+  width: 20px;
+  height: 20px;
+  display: block;
+  flex-shrink: 0;
+}
+
+/* --- Setup Joker Buttons (index.html) --- */
+.lifeline-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  position: relative;
+  padding: 10px 14px;
+  background: #FFFDF9;
+  color: #1E1B18;
+  border: 2.5px solid #2A180E;
+  border-radius: 14px;
+  box-shadow: 0 4px 0 #2A180E;
+  font-weight: 800;
+  transition: transform 0.12s ease, box-shadow 0.12s ease, background 0.12s ease, color 0.12s ease;
+}
+
+.lifeline-btn .joker-btn-icon {
+  width: 30px;
+  height: 30px;
+  border-radius: 10px;
+  background: #FFF2DC;
+  border: 2px solid #2A180E;
+  color: #EA580C;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.lifeline-btn .joker-btn-label {
+  line-height: 1.2;
+  text-align: left;
+}
+
+.lifeline-btn.sel {
+  background: linear-gradient(135deg, #F97316 0%, #EA580C 100%);
+  color: #FFFFFF;
+  border-color: #2A180E;
+  box-shadow: 0 4px 0 #2A180E;
+}
+
+.lifeline-btn.sel .joker-btn-icon {
+  background: #FEF3C7;
+  color: #1E1B18;
+  border-color: #2A180E;
+}
+
+/* --- Crisp Circular "!" Info Badge (Desktop + Mobile Safe) --- */
+.joker-info-badge {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: 24px !important;
+  height: 24px !important;
+  min-width: 24px !important;
+  min-height: 24px !important;
+  max-width: 24px !important;
+  max-height: 24px !important;
+  padding: 0 !important;
+  margin-left: 2px;
+  border-radius: 50% !important;
+  aspect-ratio: 1 / 1;
+  background: #FBBF24;
+  color: #1E1B18;
+  border: 2px solid #2A180E;
+  box-shadow: 0 2px 0 #2A180E;
+  font-family: var(--font-display);
+  font-size: 0.8rem !important;
+  font-weight: 900 !important;
+  line-height: 1 !important;
+  cursor: pointer;
+  flex-shrink: 0;
+  user-select: none;
+  transition: transform 0.12s ease, background 0.12s ease;
+}
+
+.joker-info-badge:hover,
+.joker-info-badge:focus-visible {
+  background: #FDE047;
+  transform: scale(1.12);
+}
+
+.joker-info-badge.joker-info-badge-sm {
+  width: 20px !important;
+  height: 20px !important;
+  min-width: 20px !important;
+  min-height: 20px !important;
+  max-width: 20px !important;
+  max-height: 20px !important;
+  font-size: 0.72rem !important;
+  border-width: 1.8px;
+  box-shadow: 0 1.5px 0 #2A180E;
+}
+
+/* --- Floating Warm Comic Info Popover --- */
+.joker-info-popover {
+  position: fixed;
+  z-index: 20050;
+  width: min(300px, calc(100vw - 24px));
+  background: #FFFDF9;
+  color: #1E1B18;
+  border: 2.5px solid #2A180E;
+  border-radius: 16px;
+  box-shadow: 0 6px 0 #2A180E, 0 14px 28px rgba(36, 22, 14, 0.22);
+  padding: 13px 14px;
+  text-align: left;
+  animation: jokerPopIn 0.16s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes jokerPopIn {
+  from { opacity: 0; transform: translateY(6px) scale(0.96); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.joker-pop-head {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-bottom: 8px;
+}
+
+.joker-pop-icon {
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  background: #FFF2DC;
+  border: 2px solid #2A180E;
+  color: var(--joker-accent, #EA580C);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.joker-pop-title {
+  font-family: var(--font-display);
+  font-size: 0.98rem;
+  font-weight: 900;
+  color: #1E1B18;
+  flex: 1;
+}
+
+.joker-pop-close {
+  width: 24px !important;
+  height: 24px !important;
+  min-width: 24px !important;
+  min-height: 24px !important;
+  padding: 0 !important;
+  border-radius: 50%;
+  background: #FFE8CC;
+  border: 1.8px solid #2A180E;
+  color: #1E1B18;
+  font-size: 0.72rem;
+  font-weight: 900;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.joker-pop-desc {
+  font-size: 0.86rem;
+  line-height: 1.48;
+  color: #4A3528;
+  font-weight: 600;
+  margin: 0;
+}
+
+.joker-pop-note {
+  margin-top: 8px;
+  padding: 6px 9px;
+  border-radius: 10px;
+  background: #FEF3C7;
+  border: 1.5px solid #2A180E;
+  font-size: 0.76rem;
+  font-weight: 800;
+  color: #92400E;
+}
+
+/* --- Main Board Joker Chips (game.html - Display Only / Locked) --- */
+body.game-body .team-panel {
+  overflow: visible;
+}
+
+body.game-body .team-info {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  flex: 1 1 auto;
+  gap: clamp(6px, 0.8vw, 14px);
+}
+
+body.game-body .team-name {
+  min-width: 0;
+  flex: 0 1 auto;
+  max-width: clamp(90px, 16vw, 320px);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+body.game-body .lifelines-bar {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: nowrap;
+  flex-shrink: 0;
+  min-width: 0;
+  gap: 6px;
+  padding: 2px 0;
+  overflow: visible;
+}
+
+body.game-body .team-panel.team-two .lifelines-bar {
+  justify-content: flex-start;
+}
+
+body.game-body .lifeline-icon.joker-board-chip {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  width: auto !important;
+  min-width: 52px;
+  height: 34px !important;
+  min-height: 34px !important;
+  padding: 0 7px !important;
+  border-radius: 11px !important;
+  background: #FFFDF9;
+  color: #1E1B18;
+  border: 2px solid #2A180E;
+  box-shadow: 0 2.5px 0 #2A180E;
+  cursor: not-allowed;
+  opacity: 0.96;
+  flex-shrink: 0;
+  transform: none !important;
+  transition: background 0.12s ease, opacity 0.12s ease;
+  overflow: visible;
+}
+
+body.game-body .lifeline-icon.joker-board-chip:hover,
+body.game-body .lifeline-icon.joker-board-chip:active {
+  transform: none !important;
+}
+
+body.game-body .joker-board-chip .joker-chip-svg {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #EA580C;
+  flex-shrink: 0;
+}
+
+body.game-body .joker-board-chip .joker-svg {
+  width: 18px;
+  height: 18px;
+}
+
+body.game-body .joker-board-chip.is-used {
+  opacity: 0.62;
+  background: #EFE3D2;
+  filter: grayscale(0.55);
+}
+
+body.game-body .joker-used-tick {
+  position: static;
+  width: 16px;
+  height: 16px;
+  min-width: 16px;
+  min-height: 16px;
+  border-radius: 50%;
+  background: #10B981;
+  color: #FFFFFF;
+  border: 1.5px solid #2A180E;
+  font-size: 0.62rem;
+  font-weight: 900;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+body.game-body .joker-board-chip .joker-info-badge {
+  margin-left: 0;
+  margin-inline-start: 1px;
+}
+
+/* --- In-Question Joker Buttons (soru.html - Active Only When Question Open) --- */
+.q-icons.q-jokers-list {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: stretch !important;
+  justify-content: flex-start !important;
+  gap: 8px !important;
+  width: 100%;
+  min-width: 0;
+  min-height: 0 !important;
+}
+
+/* Neutralize legacy .q-icons span circle/border/hover-scale rules inside joker rows */
+.q-icons.q-jokers-list span,
+.q-icons.q-jokers-list span:hover {
+  width: auto;
+  height: auto;
+  min-width: 0;
+  min-height: 0;
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  display: inline;
+  place-items: unset;
+  font-size: inherit;
+  transform: none;
+  transition: none;
+}
+
+.q-joker-btn {
+  width: 100%;
+  min-width: 0;
+  min-height: 48px;
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr) 22px;
+  align-items: center;
+  gap: 9px;
+  padding: 8px 10px;
+  border-radius: 13px;
+  background: #FFFDF9;
+  color: #1E1B18;
+  border: 2.2px solid #2A180E;
+  box-shadow: 0 3px 0 #2A180E;
+  text-align: start;
+  overflow: hidden;
+  transition: transform 0.12s ease, box-shadow 0.12s ease, background 0.12s ease;
+}
+
+.q-icons.q-jokers-list .q-joker-btn .q-joker-icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  background: #FFF2DC;
+  border: 2px solid #2A180E;
+  box-shadow: 0 1.5px 0 #2A180E;
+  color: #EA580C;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.q-icons.q-jokers-list .q-joker-btn .q-joker-meta {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 3px;
+  min-width: 0;
+  width: 100%;
+  text-align: start;
+}
+
+.q-icons.q-jokers-list .q-joker-btn .q-joker-name {
+  display: block;
+  width: 100%;
+  font-family: var(--font-display);
+  font-size: 0.86rem;
+  font-weight: 900;
+  color: #1E1B18;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.q-icons.q-jokers-list .q-joker-btn .q-joker-status {
+  display: inline-block;
+  font-size: 0.69rem;
+  font-weight: 800;
+  color: #6B4D3A;
+  line-height: 1.15;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(42, 24, 14, 0.07);
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.q-icons.q-jokers-list .q-joker-btn .joker-info-badge {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: 22px !important;
+  height: 22px !important;
+  min-width: 22px !important;
+  min-height: 22px !important;
+  max-width: 22px !important;
+  max-height: 22px !important;
+  border-radius: 50% !important;
+  background: #FBBF24;
+  color: #1E1B18;
+  border: 1.8px solid #2A180E;
+  box-shadow: 0 1.5px 0 #2A180E;
+  font-size: 0.72rem !important;
+  font-weight: 900 !important;
+  margin: 0;
+}
+
+.q-icons.q-jokers-list .q-joker-btn .joker-info-badge:hover {
+  background: #FDE047;
+  transform: scale(1.1);
+}
+
+.q-joker-btn.is-ready {
+  background: linear-gradient(135deg, #FFFDF9 0%, #FFF1D6 100%);
+  cursor: pointer;
+}
+
+.q-joker-btn.is-ready:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 5px 0 #2A180E;
+  background: linear-gradient(135deg, #FEF3C7 0%, #FDE68A 100%);
+}
+
+.q-joker-btn.is-ready:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 #2A180E;
+}
+
+.q-icons.q-jokers-list .q-joker-btn.is-ready .q-joker-status {
+  color: #9A2E08;
+  background: #FDE68A;
+}
+
+.q-joker-btn.is-active-now {
+  background: linear-gradient(135deg, #F97316 0%, #EA580C 100%);
+  color: #FFFFFF;
+}
+
+.q-icons.q-jokers-list .q-joker-btn.is-active-now .q-joker-name {
+  color: #FFFFFF;
+}
+
+.q-icons.q-jokers-list .q-joker-btn.is-active-now .q-joker-status {
+  color: #1E1B18;
+  background: #FEF08A;
+}
+
+.q-icons.q-jokers-list .q-joker-btn.is-active-now .q-joker-icon {
+  background: #FEF3C7;
+  color: #1E1B18;
+}
+
+.q-joker-btn.is-used {
+  opacity: 0.48;
+  background: #EFE3D2;
+  box-shadow: 0 1.5px 0 #2A180E;
+  cursor: not-allowed;
+}
+
+.q-joker-btn.is-locked {
+  opacity: 0.68;
+  background: #FAF3E8;
+  cursor: not-allowed;
+}
+
+/* --- Active Joker Strips & Doubled Points inside soru.html --- */
+.active-jokers-strip {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin: 8px 0 12px;
+}
+
+.active-joker-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 2px solid #2A180E;
+  box-shadow: 0 3px 0 #2A180E;
+  font-size: 0.84rem;
+  font-weight: 800;
+  color: #1E1B18;
+  background: #FFF5E6;
+}
+
+.active-joker-pill .active-joker-svg {
+  display: inline-flex;
+  align-items: center;
+}
+
+.active-joker-pill .joker-svg {
+  width: 17px;
+  height: 17px;
+}
+
+.joker-pill-double {
+  background: #FEF08A;
+  color: #1E1B18;
+}
+
+.joker-pill-rest {
+  background: #FFEDD5;
+  color: #9A3412;
+}
+
+.joker-pill-trap {
+  background: #FEE2E2;
+  color: #991B1B;
+}
+
+.joker-pill-ai {
+  background: #DBEAFE;
+  color: #1E3A8A;
+  cursor: pointer;
+}
+
+.joker-pill-ai:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 0 #2A180E;
+}
+
+.q-pts.is-doubled {
+  background: linear-gradient(135deg, #FBBF24 0%, #F97316 100%) !important;
+  color: #1E1B18 !important;
+  border-color: #2A180E !important;
+}
+
+.q-pts-old {
+  text-decoration: line-through;
+  opacity: 0.65;
+  margin-right: 6px;
+  font-size: 0.88em;
+}
+
+/* --- Who Answered Buttons with Dinlen / Tuzak Sub-labels --- */
+.q-team-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+}
+
+.q-team-btn-title {
+  font-weight: 900;
+}
+
+.q-team-btn-sub {
+  font-size: 0.78rem;
+  font-weight: 700;
+  opacity: 0.92;
+  line-height: 1.25;
+}
+
+.q-team-btn.is-blocked-by-rest {
+  opacity: 0.45 !important;
+  filter: grayscale(0.8);
+  cursor: not-allowed !important;
+  transform: none !important;
+  box-shadow: 0 2px 0 #2A180E !important;
+}
+
+.q-team-btn.q-none.has-trap-penalty {
+  background: linear-gradient(135deg, #FEE2E2 0%, #FECACA 100%);
+  color: #7F1D1D;
+  border-color: #2A180E;
+}
+
+/* --- Live Joker Notice Toast (soru.html) --- */
+.joker-live-notice {
+  position: fixed;
+  bottom: 22px;
+  left: 50%;
+  transform: translateX(-50%) translateY(16px);
+  z-index: 20040;
+  background: #FFFDF9;
+  color: #1E1B18;
+  border: 2.5px solid #2A180E;
+  box-shadow: 0 5px 0 #2A180E;
+  border-radius: 999px;
+  padding: 10px 18px;
+  font-weight: 800;
+  font-size: 0.9rem;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s ease, transform 0.2s ease;
+  max-width: calc(100vw - 32px);
+  text-align: center;
+}
+
+.joker-live-notice.is-visible {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+
+.joker-live-notice.tone-success {
+  background: #FEF3C7;
+  color: #1E1B18;
+}
+
+.joker-live-notice.tone-warn {
+  background: #FEE2E2;
+  color: #991B1B;
+}
+
+/* ==========================================================================
+   AI DOSTUM — WARM COMIC VOICE + CHAT MODAL
+   ========================================================================== */
+.ai-dostum-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 20100;
+  background: rgba(36, 22, 14, 0.58);
+  backdrop-filter: blur(4px);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+
+.ai-dostum-panel {
+  width: min(540px, 100%);
+  max-height: min(86vh, 660px);
+  display: flex;
+  flex-direction: column;
+  background: #FFF9EE;
+  border: 3px solid #2A180E;
+  border-radius: 22px;
+  box-shadow: 0 8px 0 #2A180E, 0 22px 45px rgba(36, 22, 14, 0.35);
+  overflow: hidden;
+  animation: jokerPopIn 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.ai-dostum-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 14px 16px;
+  background: linear-gradient(135deg, #F97316 0%, #EA580C 60%, #F59E0B 100%);
+  border-bottom: 2.5px solid #2A180E;
+  color: #FFFFFF;
+}
+
+.ai-dostum-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-width: 0;
+}
+
+.ai-dostum-badge {
+  width: 42px;
+  height: 42px;
+  border-radius: 13px;
+  background: #FEF3C7;
+  color: #1E1B18;
+  border: 2.5px solid #2A180E;
+  box-shadow: 0 3px 0 #2A180E;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.ai-dostum-badge .joker-svg {
+  width: 24px;
+  height: 24px;
+}
+
+.ai-dostum-header h3 {
+  font-family: var(--font-display);
+  font-size: 1.15rem;
+  font-weight: 900;
+  color: #FFFFFF;
+  margin: 0;
+  line-height: 1.15;
+}
+
+.ai-dostum-sub {
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: rgba(255, 255, 255, 0.94);
+  margin: 2px 0 0;
+}
+
+.ai-dostum-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.ai-voice-toggle {
+  padding: 6px 11px !important;
+  min-height: 34px !important;
+  border-radius: 999px;
+  background: #FFFDF9;
+  color: #1E1B18;
+  border: 2px solid #2A180E;
+  box-shadow: 0 2.5px 0 #2A180E;
+  font-size: 0.78rem;
+  font-weight: 800;
+}
+
+.ai-voice-toggle.is-muted {
+  background: #FDE2D8;
+  color: #991B1B;
+}
+
+.ai-close-btn {
+  width: 34px !important;
+  height: 34px !important;
+  min-width: 34px !important;
+  min-height: 34px !important;
+  padding: 0 !important;
+  border-radius: 50%;
+  background: #FFFDF9;
+  color: #1E1B18;
+  border: 2px solid #2A180E;
+  box-shadow: 0 2.5px 0 #2A180E;
+  font-weight: 900;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.ai-dostum-context {
+  padding: 10px 16px;
+  background: #FFF2DC;
+  border-bottom: 2px solid #E6BF91;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.ai-ctx-pill {
+  align-self: flex-start;
+  font-size: 0.72rem;
+  font-weight: 900;
+  color: #9A2E08;
+  background: #FDE68A;
+  border: 1.5px solid #2A180E;
+  border-radius: 999px;
+  padding: 2px 9px;
+}
+
+.ai-ctx-q {
+  font-size: 0.86rem;
+  font-weight: 700;
+  color: #1E1B18;
+  line-height: 1.35;
+}
+
+.ai-chat-messages {
+  flex: 1;
+  overflow-y: auto;
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  background: #FFFDF9;
+}
+
+.ai-msg {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+}
+
+.ai-msg-user {
+  justify-content: flex-end;
+}
+
+.ai-msg-avatar {
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  background: #FEF3C7;
+  color: #EA580C;
+  border: 2px solid #2A180E;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.ai-msg-avatar .joker-svg {
+  width: 18px;
+  height: 18px;
+}
+
+.ai-msg-bubble {
+  max-width: 82%;
+  padding: 10px 13px;
+  border-radius: 15px;
+  background: #FFF5E6;
+  color: #1E1B18;
+  border: 2px solid #2A180E;
+  box-shadow: 0 3px 0 #2A180E;
+  font-size: 0.9rem;
+  font-weight: 600;
+  line-height: 1.45;
+}
+
+.ai-msg-bubble-user {
+  background: linear-gradient(135deg, #2563EB 0%, #1D4ED8 100%);
+  color: #FFFFFF;
+}
+
+.ai-replay-voice-btn {
+  margin-top: 7px;
+  padding: 3px 9px !important;
+  min-height: 26px !important;
+  border-radius: 999px;
+  background: #FFFDF9;
+  color: #1E1B18;
+  border: 1.5px solid #2A180E;
+  font-size: 0.72rem;
+  font-weight: 800;
+}
+
+.ai-quick-prompts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  padding: 10px 16px 6px;
+  background: #FFF9EE;
+  border-top: 2px solid #E6BF91;
+}
+
+.ai-quick-chip {
+  padding: 5px 11px !important;
+  min-height: 30px !important;
+  border-radius: 999px;
+  background: #FFFDF9;
+  color: #1E1B18;
+  border: 1.8px solid #2A180E;
+  box-shadow: 0 2px 0 #2A180E;
+  font-size: 0.78rem;
+  font-weight: 800;
+}
+
+.ai-quick-chip:hover {
+  background: #FEF3C7;
+}
+
+.ai-chat-form {
+  display: flex;
+  gap: 8px;
+  padding: 10px 16px 14px;
+  background: #FFF9EE;
+}
+
+.ai-chat-input {
+  flex: 1;
+  min-width: 0;
+  padding: 10px 14px;
+  border-radius: 13px;
+  background: #FFFDF9;
+  color: #1E1B18;
+  border: 2.2px solid #2A180E;
+  font-size: 0.92rem;
+  font-weight: 600;
+}
+
+.ai-chat-send {
+  padding: 10px 18px !important;
+  min-height: 42px !important;
+  border-radius: 13px;
+  background: linear-gradient(135deg, #F97316 0%, #EA580C 100%);
+  color: #FFFFFF;
+  border: 2.2px solid #2A180E;
+  box-shadow: 0 3px 0 #2A180E;
+  font-family: var(--font-display);
+  font-weight: 900;
+  font-size: 0.92rem;
+  flex-shrink: 0;
+}
+
+.ai-chat-send:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 #2A180E;
+}
+
+/* --- Medium-Width Score Bar Balance (Prevents Cramped Team Names & Joker Wrapping) --- */
+@media (max-width: 1180px) {
+  body.game-body .team-panel {
+    flex-wrap: wrap;
+    row-gap: 6px;
+    column-gap: 8px;
+    padding: 6px 10px;
+  }
+
+  body.game-body .team-panel.team-two .team-info {
+    order: 1;
+  }
+
+  body.game-body .team-panel.team-two .lifelines-bar {
+    order: 2;
+  }
+
+  body.game-body .lifelines-bar {
+    flex-wrap: wrap;
+    justify-content: flex-start;
+  }
+
+  body.game-body .team-panel.team-two .lifelines-bar {
+    justify-content: flex-end;
+  }
+}
+
+/* --- Mobile Responsive Adjustments (<= 768px) --- */
+@media (max-width: 768px) {
+  .lifeline-btn {
+    padding: 9px 11px;
+    gap: 7px;
+    justify-content: space-between;
+    min-width: 0;
+  }
+
+  .lifeline-btn .joker-btn-label {
+    flex: 1;
+    min-width: 0;
+    font-size: 0.88rem;
+    text-align: start;
+  }
+
+  body.game-body .lifelines-bar {
+    gap: 4px;
+    flex-wrap: wrap;
+    justify-content: center !important;
+  }
+
+  body.game-body .lifeline-icon.joker-board-chip {
+    min-width: 44px;
+    height: 30px !important;
+    min-height: 30px !important;
+    padding: 0 5px !important;
+    gap: 4px;
+  }
+
+  body.game-body .joker-board-chip .joker-svg {
+    width: 15px;
+    height: 15px;
+  }
+
+  body.game-body .joker-used-tick {
+    width: 14px;
+    height: 14px;
+    min-width: 14px;
+    min-height: 14px;
+    font-size: 0.56rem;
+  }
+
+  .q-icons.q-jokers-list {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 7px !important;
+  }
+
+  .q-joker-btn {
+    grid-template-columns: 28px minmax(0, 1fr) 20px;
+    padding: 7px 8px;
+    gap: 7px;
+    min-height: 44px;
+  }
+
+  .q-icons.q-jokers-list .q-joker-btn .q-joker-icon {
+    width: 28px;
+    height: 28px;
+  }
+
+  .q-icons.q-jokers-list .q-joker-btn .joker-info-badge {
+    width: 20px !important;
+    height: 20px !important;
+    min-width: 20px !important;
+    min-height: 20px !important;
+    max-width: 20px !important;
+    max-height: 20px !important;
+  }
+
+  .ai-dostum-panel {
+    max-height: 90vh;
+    border-radius: 18px;
+  }
+
+  .ai-dostum-header {
+    padding: 12px 13px;
+  }
+
+  .ai-dostum-sub {
+    display: none;
+  }
+}
+
+
+/* ==========================================================================
+   FOOTER SCORE BAR SPACE & TEAM NAME CLARITY (game.html)
+   ========================================================================== */
+@media (min-width: 769px) {
+  body.game-body .game-footer-bar {
+    display: flex !important;
+    justify-content: space-between !important;
+    align-items: center !important;
+    gap: 10px !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    padding: 8px 12px !important;
+    overflow: visible !important;
+    box-sizing: border-box !important;
+  }
+
+  body.game-body .team-panel,
+  body.game-body .team-panel.team-one,
+  body.game-body .team-panel.team-two {
+    flex: 1 1 0 !important;
+    min-width: 0 !important;
+    width: auto !important;
+    max-width: none !important;
+    justify-self: stretch !important;
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 10px !important;
+    padding: 8px 12px !important;
+    overflow: visible !important;
+    box-sizing: border-box !important;
+  }
+
+  body.game-body .team-info {
+    flex: 1 1 auto !important;
+    min-width: 0 !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 8px !important;
+  }
+
+  body.game-body .team-name {
+    flex: 1 1 auto !important;
+    min-width: 64px !important;
+    max-width: none !important;
+    font-size: clamp(0.86rem, 0.72rem + 0.42vw, 1.15rem) !important;
+    font-weight: 900 !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    text-align: start !important;
+  }
+
+  body.game-body .score-box {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 4px !important;
+    padding: 3px 6px !important;
+    flex-shrink: 0 !important;
+    box-sizing: border-box !important;
+  }
+
+  body.game-body .score-btn {
+    width: 30px !important;
+    height: 30px !important;
+    min-width: 30px !important;
+    min-height: 30px !important;
+    padding: 0 !important;
+    font-size: 1rem !important;
+    line-height: 1 !important;
+    flex-shrink: 0 !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+  }
+
+  body.game-body .score-value {
+    font-size: clamp(1rem, 0.8rem + 0.5vw, 1.35rem) !important;
+    min-width: 34px !important;
+    text-align: center !important;
+  }
+
+  body.game-body .game-status-msg {
+    flex: 0 1 auto !important;
+    min-width: 0 !important;
+    max-width: clamp(150px, 22vw, 320px) !important;
+    padding: 7px 14px !important;
+    font-size: clamp(0.76rem, 0.65rem + 0.3vw, 0.96rem) !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+  }
+
+  body.game-body .lifelines-bar {
+    flex: 0 0 auto !important;
+    display: flex !important;
+    align-items: center !important;
+    gap: 5px !important;
+    flex-wrap: nowrap !important;
+  }
+}
+
+/* On medium desktop/tablet widths, stack team-info above jokers inside each card
+   so team names, + / - buttons, and all 3 joker pills never squish or clip */
+@media (min-width: 769px) and (max-width: 1320px) {
+  body.game-body .team-panel,
+  body.game-body .team-panel.team-one,
+  body.game-body .team-panel.team-two {
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 6px !important;
+    padding: 7px 10px !important;
+  }
+
+  body.game-body .team-panel.team-two .team-info {
+    order: 1 !important;
+  }
+
+  body.game-body .team-panel.team-two .lifelines-bar {
+    order: 2 !important;
+    justify-content: flex-end !important;
+  }
+
+  body.game-body .team-panel.team-one .lifelines-bar {
+    justify-content: flex-start !important;
+  }
+}
+
+/* ==========================================================================
+   QUESTION VIEW (soru.html) — NO HORIZONTAL OR VERTICAL PAGE SCROLLING
+   ========================================================================== */
+html:has(.q-wrap),
+body.game-body:has(.q-wrap) {
+  width: 100% !important;
+  max-width: 100vw !important;
+  overflow-x: hidden !important;
+}
+
+@media (min-width: 769px) {
+  body.game-body:has(.q-wrap) {
+    height: 100dvh !important;
+    max-height: 100dvh !important;
+    overflow: hidden !important;
+    display: flex !important;
+    flex-direction: column !important;
+    padding: 8px 14px 12px !important;
+    gap: 8px !important;
+    box-sizing: border-box !important;
+  }
+
+  body.game-body:has(.q-wrap) .game-topbar {
+    flex-shrink: 0 !important;
+    width: 100% !important;
+  }
+
+  .q-wrap {
+    flex: 1 1 0 !important;
+    min-height: 0 !important;
+    width: min(1380px, 100%) !important;
+    max-width: 100% !important;
+    margin: 22px auto 14px !important;
+    padding: 0 !important;
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) clamp(235px, 22vw, 285px) !important;
+    gap: 16px !important;
+    align-items: stretch !important;
+    overflow: visible !important;
+    box-sizing: border-box !important;
+  }
+
+  .q-frame {
+    min-height: 0 !important;
+    height: 100% !important;
+    max-height: 100% !important;
+    padding: 44px 28px 54px !important;
+    gap: 10px !important;
+    justify-content: center !important;
+    box-sizing: border-box !important;
+  }
+
+  .q-frame img {
+    max-height: min(26vh, 185px) !important;
+    max-width: 100% !important;
+    width: auto !important;
+    object-fit: contain !important;
+  }
+
+  .q-timer {
+    top: -22px !important;
+    padding: 5px 20px !important;
+    font-size: clamp(1.15rem, 1.8vw, 1.55rem) !important;
+    gap: 12px !important;
+  }
+
+  .q-pts {
+    top: -18px !important;
+    right: 22px !important;
+    padding: 5px 15px !important;
+    font-size: clamp(0.82rem, 1.05vw, 0.98rem) !important;
+  }
+
+  .q-text {
+    font-size: clamp(1.15rem, 2.1vw, 1.95rem) !important;
+    line-height: 1.3 !important;
+    max-height: 36vh;
+    overflow-y: auto;
+    padding: 0 4px;
+  }
+
+  .q-sub {
+    font-size: clamp(0.88rem, 1.25vw, 1.08rem) !important;
+    max-height: 18vh;
+    overflow-y: auto;
+  }
+
+  .q-answer {
+    font-size: clamp(1.35rem, 2.7vw, 2.4rem) !important;
+    line-height: 1.25 !important;
+  }
+
+  .q-btn {
+    padding: 8px 22px !important;
+    font-size: clamp(0.86rem, 1.1vw, 1.02rem) !important;
+    bottom: -20px !important;
+  }
+
+  .q-teams {
+    width: 100%;
+    max-width: 680px !important;
+    gap: 10px !important;
+  }
+
+  .q-team-btn {
+    padding: 14px 12px !important;
+    font-size: clamp(0.95rem, 1.4vw, 1.25rem) !important;
+  }
+
+  .q-side {
+    display: flex !important;
+    flex-direction: column !important;
+    justify-content: space-between !important;
+    gap: 10px !important;
+    min-height: 0 !important;
+    height: 100% !important;
+    overflow: visible !important;
+  }
+
+  .q-team {
+    flex: 1 1 0 !important;
+    min-height: 0 !important;
+    padding: 10px 12px !important;
+    display: flex !important;
+    flex-direction: column !important;
+    justify-content: center !important;
+    gap: 5px !important;
+    box-sizing: border-box !important;
+  }
+
+  .q-team-name {
+    font-size: 0.9rem !important;
+    padding: 4px 10px !important;
+    margin-bottom: 0 !important;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .q-team-score {
+    font-size: clamp(1.35rem, 2.6vh, 2rem) !important;
+    line-height: 1.05 !important;
+    margin-bottom: 0 !important;
+  }
+
+  .q-help {
+    font-size: 0.68rem !important;
+    margin-bottom: 2px !important;
+  }
+
+  .q-icons.q-jokers-list {
+    gap: 5px !important;
+  }
+
+  .q-joker-btn {
+    min-height: 36px !important;
+    padding: 4px 8px !important;
+    gap: 7px !important;
+    grid-template-columns: 28px minmax(0, 1fr) 20px !important;
+  }
+
+  .q-icons.q-jokers-list .q-joker-btn .q-joker-icon {
+    width: 28px !important;
+    height: 28px !important;
+  }
+
+  .q-icons.q-jokers-list .q-joker-btn .q-joker-name {
+    font-size: 0.8rem !important;
+    line-height: 1.12 !important;
+  }
+
+  .q-icons.q-jokers-list .q-joker-btn .q-joker-status {
+    font-size: 0.64rem !important;
+    padding: 1px 5px !important;
+  }
+
+  .q-icons.q-jokers-list .q-joker-btn .joker-info-badge {
+    width: 20px !important;
+    height: 20px !important;
+    min-width: 20px !important;
+    min-height: 20px !important;
+    max-width: 20px !important;
+    max-height: 20px !important;
+  }
+}
+
+/* Mobile Question View: Zero horizontal overflow & compact single-screen fit */
+@media (max-width: 768px) {
+  body.game-body:has(.q-wrap) {
+    height: 100dvh !important;
+    max-height: 100dvh !important;
+    overflow: hidden !important;
+    display: flex !important;
+    flex-direction: column !important;
+    padding: 6px 8px 8px !important;
+    gap: 6px !important;
+    box-sizing: border-box !important;
+  }
+
+  .q-wrap {
+    flex: 1 1 0 !important;
+    min-height: 0 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    margin: 14px auto 4px !important;
+    padding: 0 !important;
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 10px !important;
+    overflow: hidden !important;
+  }
+
+  .q-frame {
+    flex: 1 1 0 !important;
+    min-height: 0 !important;
+    padding: 34px 14px 40px !important;
+    gap: 8px !important;
+    margin-bottom: 14px !important;
+  }
+
+  .q-frame img {
+    max-height: 18vh !important;
+    max-width: 100% !important;
+    width: auto !important;
+    object-fit: contain !important;
+  }
+
+  .q-timer {
+    top: -16px !important;
+    padding: 4px 12px !important;
+    font-size: 1rem !important;
+    gap: 8px !important;
+  }
+
+  .q-pts {
+    top: -14px !important;
+    right: 10px !important;
+    padding: 4px 10px !important;
+    font-size: 0.74rem !important;
+  }
+
+  .q-text {
+    font-size: clamp(0.95rem, 3.8vw, 1.25rem) !important;
+    line-height: 1.3 !important;
+    max-height: 28vh;
+    overflow-y: auto;
+  }
+
+  .q-answer {
+    font-size: clamp(1.1rem, 4.5vw, 1.5rem) !important;
+  }
+
+  .q-btn {
+    bottom: -16px !important;
+    padding: 6px 14px !important;
+    font-size: 0.82rem !important;
+  }
+
+  .q-side {
+    flex: 0 0 auto !important;
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 8px !important;
+    min-width: 0 !important;
+  }
+
+  .q-team {
+    padding: 7px 8px !important;
+    gap: 4px !important;
+    min-width: 0 !important;
+  }
+
+  .q-team-name {
+    font-size: 0.76rem !important;
+    padding: 3px 6px !important;
+    margin-bottom: 2px !important;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .q-team-score {
+    font-size: 1.25rem !important;
+    margin-bottom: 2px !important;
+  }
+
+  .q-help {
+    display: none !important;
+  }
+
+  .q-icons.q-jokers-list {
+    gap: 4px !important;
+  }
+
+  .q-joker-btn {
+    min-height: 30px !important;
+    padding: 3px 5px !important;
+    gap: 5px !important;
+    grid-template-columns: 22px minmax(0, 1fr) 18px !important;
+  }
+
+  .q-icons.q-jokers-list .q-joker-btn .q-joker-icon {
+    width: 22px !important;
+    height: 22px !important;
+  }
+
+  .q-icons.q-jokers-list .q-joker-btn .q-joker-icon .joker-svg {
+    width: 14px !important;
+    height: 14px !important;
+  }
+
+  .q-icons.q-jokers-list .q-joker-btn .q-joker-name {
+    font-size: 0.68rem !important;
+  }
+
+  .q-icons.q-jokers-list .q-joker-btn .q-joker-status {
+    display: none !important;
+  }
+
+  .q-icons.q-jokers-list .q-joker-btn .joker-info-badge {
+    width: 18px !important;
+    height: 18px !important;
+    min-width: 18px !important;
+    min-height: 18px !important;
+    max-width: 18px !important;
+    max-height: 18px !important;
+    font-size: 0.64rem !important;
+  }
+}
+
+
+/* ==========================================================================
+   CREDIT TICKET BADGE & ICON-ONLY BUY BUTTON SVG STYLING
+   ========================================================================== */
+.remaining-games-badge .nav-credit-svg {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  display: inline-block;
+  color: currentColor;
+}
+
+.remaining-games-badge .credit-badge-label {
+  font-weight: 800;
+  line-height: 1;
+}
+
+.buy-games-btn.buy-icon-only {
+  width: 40px !important;
+  height: 38px !important;
+  min-width: 40px !important;
+  min-height: 38px !important;
+  padding: 0 !important;
+  gap: 0 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  border-radius: 999px !important;
+  flex-shrink: 0;
+}
+
+.buy-games-btn.buy-icon-only .buy-bag-svg {
+  width: 20px;
+  height: 20px;
+  display: block;
+  color: #FFFFFF;
+}
+
+@media (max-width: 768px) {
+  .remaining-games-badge .nav-credit-svg {
+    width: 16px;
+    height: 16px;
+  }
+
+  .buy-games-btn.buy-icon-only {
+    width: 38px !important;
+    height: 36px !important;
+    min-width: 38px !important;
+    min-height: 36px !important;
+  }
+
+  .buy-games-btn.buy-icon-only .buy-bag-svg {
+    width: 19px;
+    height: 19px;
+  }
+}
+
+
+/* ==========================================================================
+   ANTI-SELECTION, NO BLUE HIGHLIGHT & NO IMAGE DRAG (INPUTS PRESERVED)
+   ========================================================================== */
+html,
+body,
+body *:not(input):not(textarea):not([contenteditable="true"]) {
+  user-select: none;
+  -webkit-user-select: none;
+  -moz-user-select: none;
+  -ms-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+input,
+textarea,
+[contenteditable="true"] {
+  user-select: text !important;
+  -webkit-user-select: text !important;
+  -moz-user-select: text !important;
+  -ms-user-select: text !important;
+  -webkit-touch-callout: default !important;
+}
+
+::selection {
+  background: transparent;
+  color: inherit;
+}
+
+input::selection,
+textarea::selection,
+[contenteditable="true"]::selection {
+  background: rgba(249, 115, 22, 0.28);
+  color: inherit;
+}
+
+img,
+svg {
+  -webkit-user-drag: none;
+  user-drag: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+
+/* ==========================================================================
+   UNIFIED TRANSPARENT LOGO PRESENTATION (img/logo.png)
+   ========================================================================== */
+.logo-img,
+.hero-logo-img,
+.topbar-logo-img {
+  background: transparent !important;
+  border: none !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  object-fit: contain !important;
+  max-width: 100%;
+  height: auto;
+  filter: drop-shadow(0 4px 0 rgba(42, 24, 14, 0.24)) drop-shadow(0 8px 16px rgba(42, 24, 14, 0.14));
+}
+
+.logo-img,
+.topbar-logo-img {
+  filter: drop-shadow(0 2px 0 rgba(42, 24, 14, 0.22));
+}
+
+
+/* ==========================================================================
+   AI DOSTUM — 15-SECOND COUNTDOWN TIMER, PRE-START NOTICE & LOCK STATE
+   ========================================================================== */
+.ai-timer-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 5px 10px;
+  min-height: 34px;
+  border-radius: 999px;
+  background: #FEF3C7;
+  color: #1E1B18;
+  border: 2px solid #2A180E;
+  box-shadow: 0 2.5px 0 #2A180E;
+  font-family: var(--font-display);
+  font-size: 0.86rem;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.ai-timer-badge.is-urgent {
+  background: #FEE2E2;
+  color: #B91C1C;
+  animation: qpulse 0.75s infinite;
+}
+
+.ai-timer-badge.is-expired {
+  background: #E5E7EB;
+  color: #4B5563;
+  animation: none;
+}
+
+.ai-timer-track {
+  width: 100%;
+  height: 6px;
+  background: #FDE6C4;
+  border-bottom: 1.5px solid #2A180E;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.ai-timer-bar-fill {
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(90deg, #F59E0B 0%, #EA580C 100%);
+  transition: width 0.9s linear, background 0.2s ease;
+}
+
+.ai-timer-bar-fill.is-urgent {
+  background: linear-gradient(90deg, #EF4444 0%, #B91C1C 100%);
+}
+
+.ai-expired-banner {
+  padding: 9px 14px;
+  background: #FEE2E2;
+  color: #991B1B;
+  border-bottom: 2px solid #2A180E;
+  font-weight: 800;
+  font-size: 0.86rem;
+  text-align: center;
+}
+
+.ai-prestart-gate {
+  padding: 24px 20px 26px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 10px;
+  background: #FFFDF9;
+}
+
+.ai-prestart-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 14px;
+  border-radius: 999px;
+  background: #FEF08A;
+  color: #1E1B18;
+  border: 2px solid #2A180E;
+  box-shadow: 0 2.5px 0 #2A180E;
+  font-family: var(--font-display);
+  font-size: 0.84rem;
+  font-weight: 900;
+}
+
+.ai-prestart-gate h4 {
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  font-weight: 900;
+  color: #1E1B18;
+  margin: 4px 0 0;
+}
+
+.ai-prestart-gate p {
+  font-size: 0.92rem;
+  line-height: 1.5;
+  color: #4A3528;
+  font-weight: 600;
+  max-width: 400px;
+  margin: 0 0 6px;
+}
+
+.ai-start-session-btn {
+  padding: 12px 26px !important;
+  min-height: 46px !important;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #F97316 0%, #EA580C 100%);
+  color: #FFFFFF;
+  border: 2.5px solid #2A180E;
+  box-shadow: 0 4px 0 #2A180E;
+  font-family: var(--font-display);
+  font-size: 1rem;
+  font-weight: 900;
+  transition: transform 0.12s ease, box-shadow 0.12s ease;
+}
+
+.ai-start-session-btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 0 #2A180E;
+}
+
+.ai-start-session-btn:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 #2A180E;
+}
+
+.ai-chat-body {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.active-joker-pill.joker-pill-ai.is-expired {
+  background: #EFE3D2;
+  color: #5C3D2B;
+  cursor: not-allowed;
+  opacity: 0.78;
+}

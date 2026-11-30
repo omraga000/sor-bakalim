@@ -125,10 +125,15 @@ const state = (() => {
       (!g.matchId || g.matchId === ACTIVE_MATCH_ID)
     ) {
       g.matchId = ACTIVE_MATCH_ID;
+      if (!g.usedLifelines || typeof g.usedLifelines !== "object") {
+        g.usedLifelines = { 0: [], 1: [] };
+      }
+      if (!Array.isArray(g.usedLifelines[0])) g.usedLifelines[0] = [];
+      if (!Array.isArray(g.usedLifelines[1])) g.usedLifelines[1] = [];
       return g;
     }
   } catch (e) {}
-  return { matchId: ACTIVE_MATCH_ID, score: [0, 0], turn: 0, used: {}, msg: "", finished: false };
+  return { matchId: ACTIVE_MATCH_ID, score: [0, 0], turn: 0, used: {}, usedLifelines: { 0: [], 1: [] }, msg: "", finished: false };
 })();
 
 function clearActiveMatchSession() {
@@ -395,11 +400,44 @@ $("roomTitle").textContent = "Sor Bakalım - " + (setup.gameName || "Özel Maç"
 $("displayTeam1").textContent = NAMES[0];
 $("displayTeam2").textContent = NAMES[1];
 
-[1, 2].forEach(t => {
-  const list = (setup.lifelines && setup.lifelines[t]) || [];
-  $("lifes" + t).innerHTML = list.filter(k => LIFE[k])
-    .map(k => `<span class="lifeline-icon" title="${LIFE[k].name}">${LIFE[k].icon}</span>`).join("");
-});
+function renderBoardJokers() {
+  const api = window.SorBakalimJokers;
+  [1, 2].forEach(t => {
+    const el = $("lifes" + t);
+    if (!el) return;
+    const rawList = (setup.lifelines && setup.lifelines[t]) || [];
+    const list = (api && api.normalizeList) ? api.normalizeList(rawList) : rawList;
+    const usedArr = (state.usedLifelines && Array.isArray(state.usedLifelines[t - 1])) ? state.usedLifelines[t - 1] : [];
+
+    el.innerHTML = list.map(k => {
+      const def = api && api.get ? api.get(k) : null;
+      if (!def) return "";
+      const isUsed = usedArr.includes(k);
+      const stateTitle = isUsed
+        ? `${def.name} (Kullanıldı)`
+        : `${def.name} — Yalnızca soru açıkken kullanılır`;
+      return `<div class="lifeline-icon joker-board-chip is-locked ${isUsed ? "is-used" : ""}" data-joker="${k}" title="${esc(stateTitle)}" aria-disabled="true">
+        <span class="joker-chip-svg">${def.svg}</span>
+        ${isUsed ? '<span class="joker-used-tick" aria-label="Kullanıldı">✓</span>' : ""}
+        <span role="button" tabindex="0" class="joker-info-badge joker-info-badge-sm" data-joker-info="${k}" data-joker-note="${isUsed ? "Bu maçta kullanıldı." : "Yalnızca soru açıkken kullanılır."}" aria-label="${esc(def.name)} açıklaması" aria-expanded="false">!</span>
+      </div>`;
+    }).join("");
+
+    el.querySelectorAll(".joker-board-chip").forEach(chip => {
+      chip.onclick = (e) => {
+        if (e.target.closest(".joker-info-badge")) return;
+        const isUsed = chip.classList.contains("is-used");
+        if ($("gameStatusMsg")) {
+          $("gameStatusMsg").textContent = isUsed
+            ? "Bu joker kullanıldı."
+            : "🔒 Jokerler yalnızca soru açıkken kullanılır.";
+        }
+      };
+    });
+  });
+}
+
+renderBoardJokers();
 
 if (state.msg && $("gameStatusMsg")) {
   $("gameStatusMsg").textContent = state.msg;

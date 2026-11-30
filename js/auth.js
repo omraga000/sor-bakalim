@@ -364,3 +364,36 @@
     setup();
   }
 })();
+
+
+/* ==========================================================================
+   UI PROTECTION: PREVENT ACCIDENTAL IMAGE DRAG, COPY & CONTEXT MENU
+   (Preserves full typing/selection inside inputs, textareas & contenteditable)
+   ========================================================================== */
+(function initSorBakalimUIProtect() {
+  if (window.__sorBakalimUIProtectInit) return;
+  window.__sorBakalimUIProtectInit = true;
+
+  function isEditable(el) {
+    if (!el || el.nodeType !== 1) return false;
+    return Boolean(el.closest('input, textarea, select, [contenteditable="true"]'));
+  }
+
+  document.addEventListener("dragstart", function (e) {
+    if (!isEditable(e.target)) {
+      e.preventDefault();
+    }
+  });
+
+  document.addEventListener("copy", function (e) {
+    if (!isEditable(e.target) && !isEditable(document.activeElement)) {
+      e.preventDefault();
+    }
+  });
+
+  document.addEventListener("contextmenu", function (e) {
+    if (!isEditable(e.target)) {
+      e.preventDefault();
+    }
+  });
+})();
