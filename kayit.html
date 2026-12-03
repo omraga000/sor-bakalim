@@ -233,32 +233,41 @@
       resendSignupBtn.disabled = true;
       resendSignupBtn.textContent = "Gönderiliyor...";
       if (resendStatusText) resendStatusText.style.display = "none";
+      let cooldownStarted = false;
       try {
-        const redirectUrl = new URL('giris.html', window.location.href).href;
-        const { error } = await window.SorBakalimAuth.resendConfirmationEmail(lastRegisteredEmail, redirectUrl);
-        if (error) {
+        const redirectUrl = new URL('giris.html?verified=1', window.location.href).href;
+        const res = await window.SorBakalimAuth.resendConfirmationEmail(lastRegisteredEmail, redirectUrl);
+        if (res && res.error) {
+          const errMsg = res.error.isTurkish
+            ? res.error.message
+            : "E-posta gönderilemedi. Lütfen biraz bekleyip tekrar deneyin.";
           if (resendStatusText) {
-            resendStatusText.textContent = "⚠️ " + (error.message || "E-posta gönderilemedi. Lütfen biraz bekleyip tekrar deneyin.");
+            resendStatusText.textContent = "⚠️ " + errMsg;
             resendStatusText.style.color = "#DC2626";
             resendStatusText.style.display = "block";
           }
           startResendCooldown(resendSignupBtn, 30);
+          cooldownStarted = true;
         } else {
           if (resendStatusText) {
-            resendStatusText.textContent = `✅ Doğrulama e-postası ${lastRegisteredEmail} adresine tekrar gönderildi. Gelen kutunuzu ve spam klasörünü kontrol edin.`;
+            resendStatusText.textContent = "✅ " + ((res && res.message) || `Doğrulama e-postası ${lastRegisteredEmail} adresine tekrar gönderildi. Gelen kutunuzu ve spam klasörünü kontrol edin.`);
             resendStatusText.style.color = "#065F46";
             resendStatusText.style.display = "block";
           }
           startResendCooldown(resendSignupBtn, 60);
+          cooldownStarted = true;
         }
       } catch (err) {
         if (resendStatusText) {
-          resendStatusText.textContent = "⚠️ Bağlantı hatası. Lütfen tekrar deneyin.";
+          resendStatusText.textContent = "⚠️ " + ((err && err.isTurkish && err.message) || "Bağlantı hatası. Lütfen tekrar deneyin.");
           resendStatusText.style.color = "#DC2626";
           resendStatusText.style.display = "block";
         }
-        resendSignupBtn.disabled = false;
-        resendSignupBtn.textContent = "📧 Doğrulama E-postasını Tekrar Gönder";
+      } finally {
+        if (!cooldownStarted) {
+          resendSignupBtn.disabled = false;
+          resendSignupBtn.textContent = "📧 Doğrulama E-postasını Tekrar Gönder";
+        }
       }
     });
   }
@@ -460,21 +469,27 @@
         throw new Error("Kimlik doğrulama modülü yüklenemedi. Sayfayı yenileyip tekrar deneyin.");
       }
 
-      const redirectUrl = new URL('giris.html', window.location.href).href;
-      const { data, error } = await window.SorBakalimAuth.signUp(emailVal, passwordVal, fullNameVal, redirectUrl);
+      const redirectUrl = new URL('giris.html?verified=1', window.location.href).href;
+      const res = await window.SorBakalimAuth.signUp(emailVal, passwordVal, fullNameVal, redirectUrl);
+      const data = res && res.data;
+      const error = res && res.error;
 
       if (error) {
         console.warn("Supabase signUp hatası:", error.message);
-        const rawErr = String(error.message || "").toLowerCase();
-        let msg = "Kayıt işlemi tamamlanamadı. Lütfen bilgilerinizi kontrol edip tekrar deneyin.";
-        if (rawErr.includes("user already registered") || rawErr.includes("already exists")) {
-          msg = "Bu e-posta adresi ile zaten kayıtlı bir hesap var. Lütfen giriş yapınız.";
-        } else if (rawErr.includes("password should be at least")) {
-          msg = "Şifreniz en az 6 karakterden oluşmalıdır.";
-        } else if (rawErr.includes("rate limit") || error.status === 429) {
-          msg = "Çok fazla istek gönderildi. Lütfen bir dakika bekleyip tekrar deneyin.";
-        } else if (rawErr.includes("invalid email") || rawErr.includes("unable to validate email")) {
-          msg = "Lütfen geçerli bir e-posta adresi girin.";
+        let msg = error.isTurkish
+          ? error.message
+          : "Kayıt işlemi tamamlanamadı. Lütfen bilgilerinizi kontrol edip tekrar deneyin.";
+        if (!error.isTurkish) {
+          const rawErr = String(error.message || "").toLowerCase();
+          if (rawErr.includes("user already registered") || rawErr.includes("already exists")) {
+            msg = "Bu e-posta adresi ile zaten kayıtlı bir hesap var. Lütfen giriş yapınız.";
+          } else if (rawErr.includes("password should be at least")) {
+            msg = "Şifreniz en az 6 karakterden oluşmalıdır.";
+          } else if (rawErr.includes("rate limit") || error.status === 429) {
+            msg = "Çok fazla istek gönderildi. Lütfen bir dakika bekleyip tekrar deneyin.";
+          } else if (rawErr.includes("invalid email") || rawErr.includes("unable to validate email")) {
+            msg = "Lütfen geçerli bir e-posta adresi girin.";
+          }
         }
         showErrorBanner("Kayıt Başarısız", msg);
         return;
@@ -498,7 +513,7 @@
         } else {
           // Email confirmation is required — do NOT treat as logged in
           successBannerTitle.textContent = "Doğrulama E-postası Gönderildi!";
-          successBannerText.textContent = "Kayıt başarılı! Lütfen e-posta adresinize gönderilen doğrulama bağlantısına tıklayın ve ardından giriş yapın.";
+          successBannerText.textContent = (res && res.message) || "Kayıt başarılı! Lütfen e-posta adresinize gönderilen doğrulama bağlantısına tıklayın ve ardından giriş yapın.";
           emailConfirmAction.style.display = "block";
           successBanner.style.display = "flex";
           successBanner.scrollIntoView({ behavior: "smooth", block: "center" });
@@ -507,7 +522,8 @@
       }
     } catch (err) {
       console.error("Kayıt işleminde beklenmeyen hata:", err);
-      showErrorBanner("Bağlantı Hatası", "Sunucuya bağlanırken bir sorun oluştu. Lütfen internet bağlantınızı kontrol edip tekrar deneyin.");
+      const errMsg = (err && err.isTurkish && err.message) || "Sunucuya bağlanırken bir sorun oluştu. Lütfen internet bağlantınızı kontrol edip tekrar deneyin.";
+      showErrorBanner("Bağlantı Hatası", errMsg);
     } finally {
       setLoading(false);
     }

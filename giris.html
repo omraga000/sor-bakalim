@@ -277,31 +277,41 @@
       resendLoginBtn.disabled = true;
       resendLoginBtn.textContent = "Gönderiliyor...";
       if (loginResendStatus) loginResendStatus.style.display = "none";
+      let cooldownStarted = false;
       try {
-        const { error } = await window.SorBakalimAuth.resendConfirmationEmail(targetEmail);
-        if (error) {
+        const redirectUrl = new URL("giris.html?verified=1", window.location.href).href;
+        const res = await window.SorBakalimAuth.resendConfirmationEmail(targetEmail, redirectUrl);
+        if (res && res.error) {
+          const errMsg = res.error.isTurkish
+            ? res.error.message
+            : "Doğrulama e-postası gönderilemedi. Lütfen biraz bekleyip tekrar deneyin.";
           if (loginResendStatus) {
-            loginResendStatus.textContent = "⚠️ " + (error.message || "Doğrulama e-postası gönderilemedi.");
+            loginResendStatus.textContent = "⚠️ " + errMsg;
             loginResendStatus.style.color = "#DC2626";
             loginResendStatus.style.display = "block";
           }
           startLoginResendCooldown(resendLoginBtn, 30);
+          cooldownStarted = true;
         } else {
           if (loginResendStatus) {
-            loginResendStatus.textContent = `✅ Doğrulama e-postası ${targetEmail} adresine tekrar gönderildi. Gelen kutunuzu ve spam klasörünü kontrol edin.`;
+            loginResendStatus.textContent = "✅ " + ((res && res.message) || `Doğrulama e-postası ${targetEmail} adresine tekrar gönderildi. Gelen kutunuzu ve spam klasörünü kontrol edin.`);
             loginResendStatus.style.color = "#065F46";
             loginResendStatus.style.display = "block";
           }
           startLoginResendCooldown(resendLoginBtn, 60);
+          cooldownStarted = true;
         }
-      } catch (_) {
+      } catch (err) {
         if (loginResendStatus) {
-          loginResendStatus.textContent = "⚠️ Bağlantı hatası. Lütfen tekrar deneyin.";
+          loginResendStatus.textContent = "⚠️ " + ((err && err.isTurkish && err.message) || "Bağlantı hatası. Lütfen tekrar deneyin.");
           loginResendStatus.style.color = "#DC2626";
           loginResendStatus.style.display = "block";
         }
-        resendLoginBtn.disabled = false;
-        resendLoginBtn.textContent = "📧 Doğrulama E-postasını Tekrar Gönder";
+      } finally {
+        if (!cooldownStarted) {
+          resendLoginBtn.disabled = false;
+          resendLoginBtn.textContent = "📧 Doğrulama E-postasını Tekrar Gönder";
+        }
       }
     });
   }
@@ -443,7 +453,8 @@
       }
     } catch (err) {
       console.error("Giriş işleminde hata:", err);
-      showErrorBanner("Bağlantı Hatası", "Sunucuya bağlanırken bir sorun oluştu. Lütfen internet bağlantınızı kontrol edip tekrar deneyin.");
+      const errMsg = (err && err.isTurkish && err.message) || "Sunucuya bağlanırken bir sorun oluştu. Lütfen internet bağlantınızı kontrol edip tekrar deneyin.";
+      showErrorBanner("Bağlantı Hatası", errMsg);
     } finally {
       setLoading(false);
     }

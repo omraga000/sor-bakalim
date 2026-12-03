@@ -236,6 +236,85 @@
     }
   });
 
+  // Timeout guard so auth/email requests never hang the UI
+  function withTimeout(promise, ms = 15000, timeoutMsg = "İstek zaman aşımına uğradı. Lütfen internet bağlantınızı kontrol edip tekrar deneyin.") {
+    let timerId = null;
+    const timeoutPromise = new Promise((_, reject) => {
+      timerId = setTimeout(() => {
+        const err = new Error(timeoutMsg);
+        err.code = "REQUEST_TIMEOUT";
+        err.isTurkish = true;
+        reject(err);
+      }, ms);
+    });
+    return Promise.race([promise, timeoutPromise]).finally(() => {
+      if (timerId) clearTimeout(timerId);
+    });
+  }
+
+  // Custom Vercel Serverless Auth Email API (/api/auth-email)
+  async function callAuthEmailApi(payload) {
+    if (typeof fetch !== "function") {
+      return { ok: false, fallback: true };
+    }
+    const controller = typeof AbortController !== "undefined" ? new AbortController() : null;
+    let timerId = null;
+    try {
+      if (controller) {
+        timerId = setTimeout(() => {
+          try { controller.abort(); } catch (_) {}
+        }, 15000);
+      }
+
+      const resp = await fetch("/api/auth-email", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+        signal: controller ? controller.signal : undefined
+      });
+
+      const contentType = (resp.headers && resp.headers.get("content-type")) || "";
+      if (!contentType.includes("application/json")) {
+        // Local static server without /api/auth-email route
+        return { ok: false, fallback: true };
+      }
+
+      const data = await resp.json().catch(() => null);
+      if (!data) {
+        return { ok: false, fallback: resp.status === 404 || resp.status === 503 };
+      }
+
+      if (resp.ok && data.ok) {
+        return { ok: true, data };
+      }
+
+      if (resp.status === 404 || (resp.status === 503 && data.fallback)) {
+        return { ok: false, fallback: true };
+      }
+
+      return {
+        ok: false,
+        fallback: false,
+        status: resp.status,
+        error: data.error || "API_ERROR",
+        message: data.message || "İşlem tamamlanamadı. Lütfen tekrar deneyin."
+      };
+    } catch (err) {
+      if (err && err.name === "AbortError") {
+        return {
+          ok: false,
+          fallback: false,
+          status: 504,
+          error: "REQUEST_TIMEOUT",
+          message: "Sunucu yanıt vermedi (zaman aşımı). Lütfen tekrar deneyin."
+        };
+      }
+      return { ok: false, fallback: true };
+    } finally {
+      if (timerId) clearTimeout(timerId);
+    }
+  }
+
   // Global Auth Helper API
   window.SorBakalimAuth = {
     getClient: getClient,
@@ -265,49 +344,151 @@
     },
 
     signUp: async function (email, password, fullName, customRedirectUrl) {
-      const client = getClient();
-      if (!client) throw new Error("Supabase bağlantısı kurulamadı.");
-      const redirectUrl = customRedirectUrl || new URL('giris.html', window.location.href).href;
-      return await client.auth.signUp({
+      const redirectUrl = customRedirectUrl || new URL('giris.html?verified=1', window.location.href).href;
+
+      // 1. Custom serverless Turkish HTML email flow (/api/auth-email)
+      const apiRes = await callAuthEmailApi({
+        action: "signup",
         email: email,
         password: password,
-        options: {
-          emailRedirectTo: redirectUrl,
-          data: {
-            full_name: fullName
-          }
-        }
+        fullName: fullName,
+        redirectTo: redirectUrl
       });
+
+      if (apiRes.ok) {
+        return {
+          data: {
+            user: (apiRes.data && apiRes.data.user) || { email: email },
+            session: null
+          },
+          error: null,
+          message: apiRes.data && apiRes.data.message,
+          viaCustomEmail: true
+        };
+      }
+
+      if (!apiRes.fallback) {
+        return {
+          data: null,
+          error: {
+            message: apiRes.message,
+            code: apiRes.error,
+            status: apiRes.status,
+            isTurkish: true
+          }
+        };
+      }
+
+      // 2. Fallback to standard Supabase Auth if /api/auth-email is not configured
+      const client = getClient();
+      if (!client) throw new Error("Supabase bağlantısı kurulamadı.");
+      return await withTimeout(
+        client.auth.signUp({
+          email: email,
+          password: password,
+          options: {
+            emailRedirectTo: redirectUrl,
+            data: {
+              full_name: fullName
+            }
+          }
+        }),
+        15000
+      );
     },
 
     resendConfirmationEmail: async function (email, customRedirectUrl) {
+      const redirectUrl = customRedirectUrl || new URL('giris.html?verified=1', window.location.href).href;
+
+      const apiRes = await callAuthEmailApi({
+        action: "resend_signup",
+        email: email,
+        redirectTo: redirectUrl
+      });
+
+      if (apiRes.ok) {
+        return {
+          data: apiRes.data,
+          error: null,
+          message: apiRes.data && apiRes.data.message,
+          alreadyConfirmed: Boolean(apiRes.data && apiRes.data.alreadyConfirmed)
+        };
+      }
+
+      if (!apiRes.fallback) {
+        return {
+          data: null,
+          error: {
+            message: apiRes.message,
+            code: apiRes.error,
+            status: apiRes.status,
+            isTurkish: true
+          }
+        };
+      }
+
       const client = getClient();
       if (!client) throw new Error("Supabase bağlantısı kurulamadı.");
-      const redirectUrl = customRedirectUrl || new URL('giris.html', window.location.href).href;
-      return await client.auth.resend({
-        type: 'signup',
-        email: email,
-        options: {
-          emailRedirectTo: redirectUrl
-        }
-      });
+      return await withTimeout(
+        client.auth.resend({
+          type: 'signup',
+          email: email,
+          options: {
+            emailRedirectTo: redirectUrl
+          }
+        }),
+        15000
+      );
     },
 
     resetPasswordForEmail: async function (email, customRedirectUrl) {
-      const client = getClient();
-      if (!client) throw new Error("Supabase bağlantısı kurulamadı.");
       const redirectTo = customRedirectUrl || new URL('sifre-sifirla.html', window.location.href).href;
-      return await client.auth.resetPasswordForEmail(email, {
+
+      const apiRes = await callAuthEmailApi({
+        action: "recovery",
+        email: email,
         redirectTo: redirectTo
       });
+
+      if (apiRes.ok) {
+        return {
+          data: apiRes.data,
+          error: null,
+          message: apiRes.data && apiRes.data.message
+        };
+      }
+
+      if (!apiRes.fallback) {
+        return {
+          data: null,
+          error: {
+            message: apiRes.message,
+            code: apiRes.error,
+            status: apiRes.status,
+            isTurkish: true
+          }
+        };
+      }
+
+      const client = getClient();
+      if (!client) throw new Error("Supabase bağlantısı kurulamadı.");
+      return await withTimeout(
+        client.auth.resetPasswordForEmail(email, {
+          redirectTo: redirectTo
+        }),
+        15000
+      );
     },
 
     updatePassword: async function (newPassword) {
       const client = getClient();
       if (!client) throw new Error("Supabase bağlantısı kurulamadı.");
-      return await client.auth.updateUser({
-        password: newPassword
-      });
+      return await withTimeout(
+        client.auth.updateUser({
+          password: newPassword
+        }),
+        15000
+      );
     },
 
     isEmailVerified: function (user) {
@@ -317,10 +498,13 @@
     signIn: async function (email, password) {
       const client = getClient();
       if (!client) throw new Error("Supabase bağlantısı kurulamadı.");
-      return await client.auth.signInWithPassword({
-        email: email,
-        password: password
-      });
+      return await withTimeout(
+        client.auth.signInWithPassword({
+          email: email,
+          password: password
+        }),
+        15000
+      );
     },
 
     signOut: async function () {

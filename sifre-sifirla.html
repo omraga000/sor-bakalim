@@ -388,16 +388,21 @@
       }
 
       const redirectUrl = new URL("sifre-sifirla.html", window.location.href).href;
-      const { error } = await window.SorBakalimAuth.resetPasswordForEmail(emailVal, redirectUrl);
+      const res = await window.SorBakalimAuth.resetPasswordForEmail(emailVal, redirectUrl);
+      const error = res && res.error;
 
       if (error) {
         console.warn("resetPasswordForEmail hatası:", error.message);
-        const rawErr = String(error.message || "").toLowerCase();
-        let msg = "Sıfırlama bağlantısı gönderilemedi. Lütfen daha sonra tekrar deneyin.";
-        if (rawErr.includes("rate limit")) {
-          msg = "Çok fazla istek gönderildi. Lütfen birkaç dakika bekleyip tekrar deneyin.";
-        } else if (rawErr.includes("invalid email")) {
-          msg = "Lütfen geçerli bir e-posta adresi giriniz.";
+        let msg = error.isTurkish
+          ? error.message
+          : "Sıfırlama bağlantısı gönderilemedi. Lütfen daha sonra tekrar deneyin.";
+        if (!error.isTurkish) {
+          const rawErr = String(error.message || "").toLowerCase();
+          if (rawErr.includes("rate limit")) {
+            msg = "Çok fazla istek gönderildi. Lütfen birkaç dakika bekleyip tekrar deneyin.";
+          } else if (rawErr.includes("invalid email")) {
+            msg = "Lütfen geçerli bir e-posta adresi giriniz.";
+          }
         }
         showError("Gönderim Başarısız", msg);
         return;
@@ -405,11 +410,12 @@
 
       showSuccess(
         "Bağlantı Gönderildi!",
-        "Şifre sıfırlama bağlantısı e-posta adresinize gönderildi. Lütfen gelen kutunuzu kontrol edin."
+        (res && res.message) || "Şifre sıfırlama bağlantısı e-posta adresinize gönderildi. Lütfen gelen kutunuzu ve spam klasörünü kontrol edin."
       );
       requestResetForm.reset();
     } catch (err) {
-      showError("Bağlantı Hatası", err.message || "Sunucuya bağlanılamadı. Lütfen tekrar deneyin.");
+      const errMsg = (err && err.isTurkish && err.message) || "Sunucuya bağlanılamadı. Lütfen tekrar deneyin.";
+      showError("Bağlantı Hatası", errMsg);
     } finally {
       sendResetBtn.disabled = false;
       sendSpinner.style.display = "none";
@@ -488,7 +494,8 @@
         window.location.href = "giris.html";
       }, 1500);
     } catch (err) {
-      showError("Bağlantı Hatası", err.message || "Sunucuya bağlanılamadı. Lütfen tekrar deneyin.");
+      const errMsg = (err && err.isTurkish && err.message) || "Sunucuya bağlanılamadı. Lütfen tekrar deneyin.";
+      showError("Bağlantı Hatası", errMsg);
     } finally {
       updatePasswordBtn.disabled = false;
       updateSpinner.style.display = "none";
