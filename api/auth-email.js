@@ -1,7 +1,10 @@
 // Serverless Custom Auth Email Sender for Sor Bakalım (Vercel / Node.js)
 // Generates official Supabase Auth links server-side (using SUPABASE_SERVICE_ROLE_KEY)
-// and delivers branded Turkish HTML emails via Resend (RESEND_API_KEY).
-// Never expose SUPABASE_SERVICE_ROLE_KEY or RESEND_API_KEY in client-side code.
+// and delivers branded Turkish HTML emails via Gmail SMTP (nodemailer) when GMAIL_USER
+// and GMAIL_APP_PASSWORD are set, with Resend (RESEND_API_KEY) as an optional fallback.
+// Never expose SUPABASE_SERVICE_ROLE_KEY, GMAIL_APP_PASSWORD, or RESEND_API_KEY in client code.
+
+const nodemailer = require("nodemailer");
 
 const DEFAULT_APP_URL = "https://sor-bakalim-weld.vercel.app";
 const FETCH_TIMEOUT_MS = 10000;
@@ -260,6 +263,50 @@ async function findSupabaseUserByEmail(supabaseUrl, serviceRoleKey, email) {
   return users.find(u => u && typeof u.email === "string" && u.email.toLowerCase() === target) || null;
 }
 
+async function sendViaGmailSmtp({ gmailUser, gmailAppPassword, to, subject, html, text }) {
+  const transporter = nodemailer.createTransport({
+    service: "gmail",
+    auth: {
+      user: gmailUser,
+      pass: gmailAppPassword
+    },
+    connectionTimeout: FETCH_TIMEOUT_MS,
+    greetingTimeout: FETCH_TIMEOUT_MS,
+    socketTimeout: FETCH_TIMEOUT_MS
+  });
+
+  try {
+    const info = await Promise.race([
+      transporter.sendMail({
+        from: "Sor Bakalım <" + gmailUser + ">",
+        to,
+        subject,
+        html,
+        text
+      }),
+      new Promise((_, reject) => {
+        setTimeout(() => {
+          const timeoutErr = new Error("SMTP timeout");
+          timeoutErr.name = "AbortError";
+          reject(timeoutErr);
+        }, FETCH_TIMEOUT_MS);
+      })
+    ]);
+    return { ok: true, provider: "gmail", id: info && info.messageId ? info.messageId : null };
+  } catch (err) {
+    return {
+      ok: false,
+      provider: "gmail",
+      isTimeout: Boolean(err && err.name === "AbortError"),
+      error: (err && err.message) || "Gmail SMTP delivery failed"
+    };
+  } finally {
+    try {
+      if (typeof transporter.close === "function") transporter.close();
+    } catch (_) {}
+  }
+}
+
 async function sendViaResend({ apiKey, from, to, subject, html, text }) {
   const resp = await fetchWithTimeout("https://api.resend.com/emails", {
     method: "POST",
@@ -283,10 +330,17 @@ async function sendViaResend({ apiKey, from, to, subject, html, text }) {
 
   if (!resp.ok) {
     const msg = (data && (data.message || data.name || data.error)) || `Resend HTTP ${resp.status}`;
-    return { ok: false, status: resp.status, error: String(msg) };
+    return { ok: false, provider: "resend", status: resp.status, error: String(msg) };
   }
 
-  return { ok: true, id: data && data.id ? data.id : null };
+  return { ok: true, provider: "resend", id: data && data.id ? data.id : null };
+}
+
+async function deliverAuthEmail({ gmailUser, gmailAppPassword, resendApiKey, mailFrom, to, subject, html, text }) {
+  if (gmailUser && gmailAppPassword) {
+    return await sendViaGmailSmtp({ gmailUser, gmailAppPassword, to, subject, html, text });
+  }
+  return await sendViaResend({ apiKey: resendApiKey, from: mailFrom, to, subject, html, text });
 }
 
 module.exports = async function handler(req, res) {
@@ -333,10 +387,15 @@ module.exports = async function handler(req, res) {
   // Check server configuration (never expose secrets)
   const supabaseUrl = (process.env.SUPABASE_URL || "https://fzxrqvobatablbtssggo.supabase.co").trim();
   const serviceRoleKey = (process.env.SUPABASE_SERVICE_ROLE_KEY || "").trim();
+  const gmailUser = (process.env.GMAIL_USER || "").trim();
+  const gmailAppPassword = (process.env.GMAIL_APP_PASSWORD || "").trim();
   const resendApiKey = (process.env.RESEND_API_KEY || "").trim();
   const mailFrom = (process.env.MAIL_FROM || "").trim();
 
-  if (!serviceRoleKey || !resendApiKey || !mailFrom) {
+  const hasGmail = Boolean(gmailUser && gmailAppPassword);
+  const hasResend = Boolean(resendApiKey && mailFrom);
+
+  if (!serviceRoleKey || (!hasGmail && !hasResend)) {
     return res.status(503).json({
       ok: false,
       error: "AUTH_EMAIL_NOT_CONFIGURED",
@@ -451,9 +510,11 @@ module.exports = async function handler(req, res) {
         footerNote: "Bu hesap oluşturma talebini sen yapmadıysan bu e-postayı güvenle yok sayabilirsin."
       });
 
-      const mailRes = await sendViaResend({
-        apiKey: resendApiKey,
-        from: mailFrom,
+      const mailRes = await deliverAuthEmail({
+        gmailUser,
+        gmailAppPassword,
+        resendApiKey,
+        mailFrom,
         to: email,
         subject: "Sor Bakalım · E-posta Adresini Doğrula",
         html,
@@ -461,9 +522,9 @@ module.exports = async function handler(req, res) {
       });
 
       if (!mailRes.ok) {
-        return res.status(502).json({
+        return res.status(mailRes.isTimeout ? 504 : 502).json({
           ok: false,
-          error: "EMAIL_SEND_FAILED",
+          error: mailRes.isTimeout ? "EMAIL_TIMEOUT" : "EMAIL_SEND_FAILED",
           message: "Hesabınız oluşturuldu ancak doğrulama e-postası gönderilemedi. Lütfen 'Tekrar Gönder' düğmesini kullanın."
         });
       }
@@ -533,9 +594,11 @@ module.exports = async function handler(req, res) {
         footerNote: "Bu talebi sen oluşturmadıysan bu e-postayı güvenle silebilirsin."
       });
 
-      const mailRes = await sendViaResend({
-        apiKey: resendApiKey,
-        from: mailFrom,
+      const mailRes = await deliverAuthEmail({
+        gmailUser,
+        gmailAppPassword,
+        resendApiKey,
+        mailFrom,
         to: email,
         subject: "Sor Bakalım · Doğrulama Bağlantısı",
         html,
@@ -543,9 +606,9 @@ module.exports = async function handler(req, res) {
       });
 
       if (!mailRes.ok) {
-        return res.status(502).json({
+        return res.status(mailRes.isTimeout ? 504 : 502).json({
           ok: false,
-          error: "EMAIL_SEND_FAILED",
+          error: mailRes.isTimeout ? "EMAIL_TIMEOUT" : "EMAIL_SEND_FAILED",
           message: "Doğrulama e-postası gönderilemedi. Lütfen biraz bekleyip tekrar deneyin."
         });
       }
@@ -606,9 +669,11 @@ module.exports = async function handler(req, res) {
         footerNote: "Eğer şifre sıfırlama talebini sen yapmadıysan hesabın güvendedir; bu e-postayı güvenle yok sayabilirsin."
       });
 
-      const mailRes = await sendViaResend({
-        apiKey: resendApiKey,
-        from: mailFrom,
+      const mailRes = await deliverAuthEmail({
+        gmailUser,
+        gmailAppPassword,
+        resendApiKey,
+        mailFrom,
         to: email,
         subject: "Sor Bakalım · Şifre Sıfırlama Bağlantısı",
         html,
@@ -616,9 +681,9 @@ module.exports = async function handler(req, res) {
       });
 
       if (!mailRes.ok) {
-        return res.status(502).json({
+        return res.status(mailRes.isTimeout ? 504 : 502).json({
           ok: false,
-          error: "EMAIL_SEND_FAILED",
+          error: mailRes.isTimeout ? "EMAIL_TIMEOUT" : "EMAIL_SEND_FAILED",
           message: "Şifre sıfırlama e-postası gönderilemedi. Lütfen daha sonra tekrar deneyin."
         });
       }
