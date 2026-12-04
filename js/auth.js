@@ -489,10 +489,6 @@
       );
     },
 
-    isEmailVerified: function (user) {
-      return Boolean(user && user.email_confirmed_at);
-    },
-
     signIn: async function (email, password) {
       const client = getClient();
       if (!client) throw new Error("Supabase bağlantısı kurulamadı.");
