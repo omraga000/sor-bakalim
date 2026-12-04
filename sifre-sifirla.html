@@ -43,7 +43,8 @@
      UNIFIED PASSWORD CARD
      Case A: Logged-in user -> Change Password (verify current password first)
      Case B: Logged-out user -> Request Supabase Recovery Email
-     Case C: Recovery link (?mode=recovery / PASSWORD_RECOVERY) -> Set New Password
+     Case C: Recovery link (?code= / #access_token= / ?mode=recovery / PASSWORD_RECOVERY) -> Set New Password
+     Case D: Fallback -> Direct Password Reset (Email + New Password + Confirm)
      ========================================================================== -->
 <main class="lg-wrap">
   <section class="lg-card">
@@ -82,10 +83,15 @@
       <div class="banner-text-wrap">
         <h4 id="errorBannerTitle">İşlem Tamamlanamadı</h4>
         <p id="errorBannerText">Lütfen bilgilerinizi kontrol ediniz.</p>
-        <div id="expiredLinkAction" style="display: none; margin-top: 10px;">
-          <button type="button" id="requestNewLinkBtn" class="banner-action-btn" style="background: #FFFFFF; color: var(--ink-dark, #241C18); border: 2px solid var(--border-dark, #241C18); cursor: pointer;">
-            🔄 Yeni Sıfırlama Bağlantısı İste
-          </button>
+        <div id="expiredLinkAction" style="display: none; margin-top: 12px;">
+          <div style="display: flex; flex-wrap: wrap; gap: 8px;">
+            <button type="button" id="requestNewLinkBtn" class="banner-action-btn" style="background: #FFFFFF; color: var(--ink-dark, #241C18); border: 2px solid var(--border-dark, #241C18); cursor: pointer;">
+              🔄 Yeni Sıfırlama Bağlantısı İste
+            </button>
+            <button type="button" id="openDirectFallbackFromErrorBtn" class="banner-action-btn" style="background: var(--brand-orange, #F97316); color: #FFFFFF; border: 2px solid var(--border-dark, #241C18); cursor: pointer;">
+              ⚡ Şifreyi Doğrudan Sıfırla
+            </button>
+          </div>
         </div>
       </div>
     </div>
@@ -164,12 +170,16 @@
         <span id="sendResetText">Sıfırlama Bağlantısı Gönder</span>
       </button>
 
+      <p class="lg-alt" style="margin-top: 14px;">
+        Bağlantı ulaşmadı mı? <a href="#" id="switchToDirectFallbackLink">Şifreyi doğrudan sıfırla</a>
+      </p>
+
       <p class="lg-alt">
         Şifreni hatırladın mı? <a href="giris.html">Giriş Yap</a>
       </p>
     </form>
 
-    <!-- CASE C: Recovery Link (?mode=recovery / PASSWORD_RECOVERY) — Set New Password -->
+    <!-- CASE C: Recovery Link (?code= / #access_token= / ?mode=recovery / PASSWORD_RECOVERY) — Set New Password -->
     <form id="recoveryPasswordForm" style="display: none;" novalidate>
       <div class="lg-field">
         <label for="recoveryNewPassword">
@@ -210,6 +220,60 @@
       </p>
     </form>
 
+    <!-- CASE D: Fallback — Direct Password Reset (When link is expired or email unavailable) -->
+    <form id="directResetForm" style="display: none;" novalidate>
+      <div class="lg-field">
+        <label for="directEmail">
+          <span>E-posta Adresi</span>
+          <span class="req-star" title="Zorunlu alan">*</span>
+        </label>
+        <input class="lg-input" id="directEmail" name="directEmail" type="email" placeholder="ornek@alanadi.com" autocomplete="email" required>
+        <div class="input-error-msg" id="directEmailError"></div>
+      </div>
+
+      <div class="lg-field">
+        <label for="directNewPassword">
+          <span>Yeni Şifre</span>
+          <span class="req-star" title="Zorunlu alan">*</span>
+        </label>
+        <div class="lg-pw">
+          <input class="lg-input" id="directNewPassword" name="directNewPassword" type="password" placeholder="En az 6 karakter" autocomplete="new-password" required>
+          <button type="button" class="lg-toggle" data-target="directNewPassword" title="Şifreyi Göster / Gizle">Göster</button>
+        </div>
+        <div class="input-error-msg" id="directNewPasswordError"></div>
+      </div>
+
+      <div class="lg-field">
+        <label for="directConfirmPassword">
+          <span>Yeni Şifre Tekrar</span>
+          <span class="req-star" title="Zorunlu alan">*</span>
+        </label>
+        <div class="lg-pw">
+          <input class="lg-input" id="directConfirmPassword" name="directConfirmPassword" type="password" placeholder="Yeni şifrenizi tekrar girin" autocomplete="new-password" required>
+          <button type="button" class="lg-toggle" data-target="directConfirmPassword" title="Şifreyi Göster / Gizle">Göster</button>
+        </div>
+        <div class="input-error-msg" id="directConfirmPasswordError"></div>
+      </div>
+
+      <button class="lg-submit" id="directSubmitBtn" type="submit">
+        <span class="btn-spinner-icon" id="directSpinner" style="display: none;">
+          <svg class="spin-svg" viewBox="0 0 24 24" width="20" height="20" fill="none">
+            <circle cx="12" cy="12" r="10" stroke="rgba(255,255,255,0.35)" stroke-width="3"></circle>
+            <path d="M12 2a10 10 0 0 1 10 10" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round"></path>
+          </svg>
+        </span>
+        <span id="directSubmitText">Şifreyi Güncelle</span>
+      </button>
+
+      <p class="lg-alt" style="margin-top: 14px;">
+        <a href="#" id="backToEmailRecoveryLink">E-posta bağlantısı ile sıfırla</a>
+      </p>
+
+      <p class="lg-alt">
+        Şifreni hatırladın mı? <a href="giris.html">Giriş Yap</a>
+      </p>
+    </form>
+
   </section>
 </main>
 
@@ -239,6 +303,7 @@
   const errorBannerText = $("errorBannerText");
   const expiredLinkAction = $("expiredLinkAction");
   const requestNewLinkBtn = $("requestNewLinkBtn");
+  const openDirectFallbackFromErrorBtn = $("openDirectFallbackFromErrorBtn");
 
   // Case A: Logged-in Change Password Form
   const changePasswordForm = $("changePasswordForm");
@@ -259,6 +324,7 @@
   const sendResetBtn = $("sendResetBtn");
   const sendSpinner = $("sendSpinner");
   const sendResetText = $("sendResetText");
+  const switchToDirectFallbackLink = $("switchToDirectFallbackLink");
 
   // Case C: Recovery Link Set New Password Form
   const recoveryPasswordForm = $("recoveryPasswordForm");
@@ -269,6 +335,19 @@
   const recoverySubmitBtn = $("recoverySubmitBtn");
   const recoverySpinner = $("recoverySpinner");
   const recoverySubmitText = $("recoverySubmitText");
+
+  // Case D: Direct Reset Fallback Form
+  const directResetForm = $("directResetForm");
+  const directEmailInput = $("directEmail");
+  const directEmailError = $("directEmailError");
+  const directNewPasswordInput = $("directNewPassword");
+  const directNewPasswordError = $("directNewPasswordError");
+  const directConfirmPasswordInput = $("directConfirmPassword");
+  const directConfirmPasswordError = $("directConfirmPasswordError");
+  const directSubmitBtn = $("directSubmitBtn");
+  const directSpinner = $("directSpinner");
+  const directSubmitText = $("directSubmitText");
+  const backToEmailRecoveryLink = $("backToEmailRecoveryLink");
 
   let activeUser = null;
 
@@ -284,11 +363,11 @@
     }
   }
 
-  function showError(title, text, showRequestNewBtn = false) {
+  function showError(title, text, showRecoveryActions = false) {
     errorBannerTitle.textContent = title;
     errorBannerText.textContent = text;
     if (expiredLinkAction) {
-      expiredLinkAction.style.display = showRequestNewBtn ? "block" : "none";
+      expiredLinkAction.style.display = showRecoveryActions ? "block" : "none";
     }
     errorBanner.style.display = "flex";
     errorBanner.classList.remove("shake");
@@ -311,6 +390,15 @@
     changePasswordForm.style.display = "none";
     requestResetForm.style.display = "none";
     recoveryPasswordForm.style.display = "none";
+    directResetForm.style.display = "none";
+  }
+
+  function cleanRecoveryUrl() {
+    try {
+      if (window.history && typeof window.history.replaceState === "function") {
+        window.history.replaceState(null, document.title, window.location.pathname);
+      }
+    } catch (_) {}
   }
 
   function showCaseAChangePassword() {
@@ -343,6 +431,16 @@
     pageSubtext.textContent = "Hesabınız için en az 6 karakterlik yeni bir şifre belirleyin.";
   }
 
+  function showCaseDDirectReset() {
+    hideAllForms();
+    hideError();
+    directResetForm.style.display = "block";
+    document.title = "Şifre Sıfırlama · Sor Bakalım";
+    pageBadge.textContent = "⚡ Hızlı Şifre Sıfırlama";
+    pageHeading.textContent = "Şifreni Doğrudan Sıfırla";
+    pageSubtext.textContent = "Kayıtlı e-posta adresinizi girerek yeni şifrenizi hemen belirleyin.";
+  }
+
   // Show/hide password toggles
   document.querySelectorAll(".lg-toggle").forEach(btn => {
     btn.addEventListener("click", () => {
@@ -361,7 +459,10 @@
     changeConfirmPasswordInput,
     resetEmailInput,
     recoveryNewPasswordInput,
-    recoveryConfirmPasswordInput
+    recoveryConfirmPasswordInput,
+    directEmailInput,
+    directNewPasswordInput,
+    directConfirmPasswordInput
   ].forEach(inp => {
     if (!inp) return;
     inp.addEventListener("input", () => {
@@ -372,17 +473,53 @@
 
   if (requestNewLinkBtn) {
     requestNewLinkBtn.addEventListener("click", () => {
-      try {
-        if (window.history && typeof window.history.replaceState === "function") {
-          window.history.replaceState(null, document.title, window.location.pathname);
-        }
-      } catch (_) {}
+      cleanRecoveryUrl();
       showCaseBRequestEmail();
       if (resetEmailInput) resetEmailInput.focus();
     });
   }
 
-  // Determine which mode to render: Case C (Recovery) -> Case A (Logged In) -> Case B (Logged Out)
+  if (openDirectFallbackFromErrorBtn) {
+    openDirectFallbackFromErrorBtn.addEventListener("click", () => {
+      cleanRecoveryUrl();
+      showCaseDDirectReset();
+      if (directEmailInput) directEmailInput.focus();
+    });
+  }
+
+  if (switchToDirectFallbackLink) {
+    switchToDirectFallbackLink.addEventListener("click", (e) => {
+      e.preventDefault();
+      if (resetEmailInput && resetEmailInput.value.trim() && directEmailInput) {
+        directEmailInput.value = resetEmailInput.value.trim();
+      }
+      showCaseDDirectReset();
+      if (directEmailInput) directEmailInput.focus();
+    });
+  }
+
+  if (backToEmailRecoveryLink) {
+    backToEmailRecoveryLink.addEventListener("click", (e) => {
+      e.preventDefault();
+      if (directEmailInput && directEmailInput.value.trim() && resetEmailInput) {
+        resetEmailInput.value = directEmailInput.value.trim();
+      }
+      showCaseBRequestEmail();
+      if (resetEmailInput) resetEmailInput.focus();
+    });
+  }
+
+  async function getActiveSessionSafe(client) {
+    if (!client || !client.auth || typeof client.auth.getSession !== "function") return null;
+    try {
+      const { data } = await client.auth.getSession();
+      return (data && data.session) || null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  // Determine mode on load: Case C (Recovery Link / PKCE / Hash / Event) -> Case A (Logged In) -> Case B (Logged Out)
   async function initPasswordPage() {
     const captured = window.__RECOVERY_INITIAL_URL__ || { hash: "", search: "" };
     const rawHash = captured.hash || window.location.hash || "";
@@ -395,76 +532,119 @@
     const modeVal = (searchParams.get("mode") || "").toLowerCase();
     const typeVal = (hashParams.get("type") || searchParams.get("type") || "").toLowerCase();
     const pkceCode = searchParams.get("code") || "";
-    const hasAccessToken = hashParams.has("access_token") || rawHash.includes("access_token=");
-    const hasTokenHash = searchParams.has("token_hash") || hashParams.has("token_hash");
+    const tokenHash = searchParams.get("token_hash") || hashParams.get("token_hash") || "";
+    const hashAccessToken = hashParams.get("access_token") || "";
+    const hashRefreshToken = hashParams.get("refresh_token") || "";
 
-    // 1. Expired or invalid recovery link in URL
-    if (urlError || urlErrorDesc) {
-      hideAllForms();
-      pageBadge.textContent = "🔑 Hesap Kurtarma";
-      pageHeading.textContent = "Şifre Sıfırlama";
-      pageSubtext.textContent = "Bağlantı doğrulanamadı.";
-      showError(
-        "Bağlantı Geçersiz veya Süresi Dolmuş",
-        "Şifre sıfırlama bağlantısının süresi dolmuş veya geçersiz. Lütfen yeni bir sıfırlama bağlantısı isteyin.",
-        true
-      );
-      return;
-    }
+    const isRecoveryMode =
+      modeVal === "recovery" ||
+      typeVal === "recovery" ||
+      Boolean(pkceCode) ||
+      Boolean(tokenHash) ||
+      Boolean(hashAccessToken);
 
     const client = window.SorBakalimAuth && typeof window.SorBakalimAuth.getClient === "function"
       ? window.SorBakalimAuth.getClient()
       : null;
 
-    // 2. Listen for Supabase PASSWORD_RECOVERY event (Case C)
+    // 1. Always subscribe to Supabase auth state changes (PASSWORD_RECOVERY or active session in ?mode=recovery)
+    let recoveryEventReceived = false;
     if (client && client.auth && typeof client.auth.onAuthStateChange === "function") {
-      client.auth.onAuthStateChange((event) => {
-        if (event === "PASSWORD_RECOVERY") {
+      client.auth.onAuthStateChange((event, session) => {
+        if (event === "PASSWORD_RECOVERY" || (isRecoveryMode && session)) {
+          recoveryEventReceived = true;
           showCaseCRecoverySetPassword();
         }
       });
     }
 
-    // 3. Direct recovery URL indicators -> Case C
-    const isRecoveryUrl =
-      modeVal === "recovery" ||
-      typeVal === "recovery" ||
-      hasAccessToken ||
-      hasTokenHash ||
-      Boolean(pkceCode);
-
-    if (isRecoveryUrl) {
-      showCaseCRecoverySetPassword();
-
-      if (pkceCode && client && client.auth && typeof client.auth.exchangeCodeForSession === "function") {
-        try {
-          const { data: sessData } = await client.auth.getSession();
-          if (!sessData || !sessData.session) {
-            const { error: exchErr } = await client.auth.exchangeCodeForSession(pkceCode);
-            if (exchErr) {
-              hideAllForms();
-              showError(
-                "Bağlantı Geçersiz veya Süresi Dolmuş",
-                "Şifre sıfırlama bağlantısının süresi dolmuş veya daha önce kullanılmış. Lütfen yeni bir sıfırlama bağlantısı isteyin.",
-                true
-              );
-              return;
-            }
-          }
-        } catch (_) {
-          hideAllForms();
-          showError(
-            "Doğrulama Hatası",
-            "Şifre sıfırlama bağlantısı doğrulanamadı. Lütfen yeni bir bağlantı isteyin.",
-            true
-          );
-          return;
-        }
-      }
+    // 2. Expired or invalid error directly in URL -> show clean fallback options (request new link OR direct reset)
+    if (urlError || urlErrorDesc) {
+      hideAllForms();
+      pageBadge.textContent = "🔑 Hesap Kurtarma";
+      pageHeading.textContent = "Şifre Sıfırlama";
+      pageSubtext.textContent = "Sıfırlama bağlantısı doğrulanamadı.";
+      showError(
+        "Bağlantı Geçersiz veya Süresi Dolmuş",
+        "Şifre sıfırlama bağlantısının süresi dolmuş veya geçersiz. Yeni bir bağlantı isteyebilir ya da şifrenizi doğrudan sıfırlayabilirsiniz.",
+        true
+      );
       return;
     }
 
-    // 4. Otherwise check active session -> Case A (Logged In) vs Case B (Logged Out)
+    // 3. Recovery link handling (PKCE ?code= / Hash #access_token= / ?token_hash= / ?mode=recovery)
+    if (isRecoveryMode) {
+      // Show the new password form right away when hash tokens are present
+      if (hashAccessToken) {
+        showCaseCRecoverySetPassword();
+      }
+
+      let session = await getActiveSessionSafe(client);
+
+      // 3a. PKCE flow (?code=...) — exchange code if Supabase hasn't already hydrated the session
+      if (!session && pkceCode && client && client.auth && typeof client.auth.exchangeCodeForSession === "function") {
+        try {
+          const { data: exchData } = await client.auth.exchangeCodeForSession(pkceCode);
+          session = (exchData && exchData.session) || (await getActiveSessionSafe(client));
+        } catch (_) {
+          // detectSessionInUrl may have raced and consumed the one-time code; re-check session after a short tick
+          await new Promise(r => setTimeout(r, 200));
+          session = await getActiveSessionSafe(client);
+        }
+      }
+
+      // 3b. Implicit hash fragment (#access_token=...&refresh_token=...&type=recovery)
+      if (!session && hashAccessToken && hashRefreshToken && client && client.auth && typeof client.auth.setSession === "function") {
+        try {
+          const { data: setSessData } = await client.auth.setSession({
+            access_token: hashAccessToken,
+            refresh_token: hashRefreshToken
+          });
+          session = (setSessData && setSessData.session) || (await getActiveSessionSafe(client));
+        } catch (_) {
+          session = await getActiveSessionSafe(client);
+        }
+      }
+
+      // 3c. OTP token_hash flow (?token_hash=...&type=recovery)
+      if (!session && tokenHash && client && client.auth && typeof client.auth.verifyOtp === "function") {
+        try {
+          const { data: otpData } = await client.auth.verifyOtp({
+            token_hash: tokenHash,
+            type: "recovery"
+          });
+          session = (otpData && otpData.session) || (await getActiveSessionSafe(client));
+        } catch (_) {
+          session = await getActiveSessionSafe(client);
+        }
+      }
+
+      // Final short settle check in case onAuthStateChange / detectSessionInUrl just finished
+      if (!session && !recoveryEventReceived) {
+        await new Promise(r => setTimeout(r, 250));
+        session = await getActiveSessionSafe(client);
+      }
+
+      if (session || recoveryEventReceived || hashAccessToken) {
+        showCaseCRecoverySetPassword();
+        cleanRecoveryUrl();
+        return;
+      }
+
+      // No valid recovery session could be established -> show clean fallback options (never a dead end)
+      hideAllForms();
+      pageBadge.textContent = "🔑 Hesap Kurtarma";
+      pageHeading.textContent = "Şifre Sıfırlama";
+      pageSubtext.textContent = "Bağlantı süresi dolmuş veya daha önce kullanılmış olabilir.";
+      showError(
+        "Bağlantı Geçersiz veya Süresi Dolmuş",
+        "Şifre sıfırlama bağlantısı doğrulanamadı. Yeni bir sıfırlama bağlantısı isteyebilir veya şifrenizi doğrudan sıfırlayabilirsiniz.",
+        true
+      );
+      return;
+    }
+
+    // 4. Not recovery mode -> check active session -> Case A (Logged In) vs Case B (Logged Out)
     try {
       if (window.SorBakalimAuth && typeof window.SorBakalimAuth.getUser === "function") {
         const user = await window.SorBakalimAuth.getUser();
@@ -628,16 +808,16 @@
       if (error) {
         let msg = error.isTurkish
           ? error.message
-          : "Sıfırlama bağlantısı gönderilemedi. Lütfen daha sonra tekrar deneyin.";
+          : "Sıfırlama bağlantısı gönderilemedi. Şifrenizi doğrudan sıfırlamayı deneyebilirsiniz.";
         if (!error.isTurkish) {
           const rawErr = String(error.message || "").toLowerCase();
           if (rawErr.includes("rate limit")) {
-            msg = "Çok fazla istek gönderildi. Lütfen birkaç dakika bekleyip tekrar deneyin.";
+            msg = "Çok fazla istek gönderildi. Lütfen biraz bekleyin veya şifrenizi doğrudan sıfırlayın.";
           } else if (rawErr.includes("invalid email")) {
             msg = "Lütfen geçerli bir e-posta adresi giriniz.";
           }
         }
-        showError("Gönderim Başarısız", msg);
+        showError("Gönderim Başarısız", msg, true);
         return;
       }
 
@@ -648,7 +828,7 @@
       requestResetForm.reset();
     } catch (err) {
       const errMsg = (err && err.isTurkish && err.message) || "Sunucuya bağlanılamadı. Lütfen tekrar deneyin.";
-      showError("Bağlantı Hatası", errMsg);
+      showError("Bağlantı Hatası", errMsg, true);
     } finally {
       sendResetBtn.disabled = false;
       sendSpinner.style.display = "none";
@@ -703,13 +883,13 @@
         if (lowerErr.includes("session") || lowerErr.includes("expired") || lowerErr.includes("token")) {
           showError(
             "Bağlantı Süresi Dolmuş",
-            "Şifre sıfırlama bağlantısının süresi dolmuş veya geçersiz. Lütfen yeni bir sıfırlama bağlantısı isteyin.",
+            "Şifre sıfırlama bağlantısının süresi dolmuş veya geçersiz. Yeni bir bağlantı isteyebilir ya da şifrenizi doğrudan sıfırlayabilirsiniz.",
             true
           );
         } else if (lowerErr.includes("same password") || lowerErr.includes("different from the old")) {
           showError("Geçersiz Şifre", "Yeni şifreniz önceki şifrenizden farklı olmalıdır.");
         } else {
-          showError("Güncelleme Başarısız", "Şifre güncellenemedi. Lütfen tekrar deneyin.");
+          showError("Güncelleme Başarısız", "Şifre güncellenemedi. Lütfen tekrar deneyin.", true);
         }
         return;
       }
@@ -729,11 +909,100 @@
       }, 1400);
     } catch (err) {
       const errMsg = (err && err.isTurkish && err.message) || "Sunucuya bağlanılamadı. Lütfen tekrar deneyin.";
-      showError("Bağlantı Hatası", errMsg);
+      showError("Bağlantı Hatası", errMsg, true);
     } finally {
       recoverySubmitBtn.disabled = false;
       recoverySpinner.style.display = "none";
       recoverySubmitText.textContent = "Şifreyi Güncelle";
+    }
+  });
+
+  // =========================================================================
+  // CASE D: Fallback — Direct Password Reset (Email + New Password + Confirm)
+  // =========================================================================
+  directResetForm.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    clearFieldError(directEmailInput, directEmailError);
+    clearFieldError(directNewPasswordInput, directNewPasswordError);
+    clearFieldError(directConfirmPasswordInput, directConfirmPasswordError);
+    hideError();
+    successBanner.style.display = "none";
+
+    const emailVal = directEmailInput.value.trim();
+    const passVal = directNewPasswordInput.value;
+    const confirmVal = directConfirmPasswordInput.value;
+
+    if (!emailVal) {
+      directEmailInput.classList.add("field-error");
+      directEmailError.textContent = "Lütfen e-posta adresinizi giriniz.";
+      directEmailError.style.display = "block";
+      showError("Eksik Bilgi", "Lütfen e-posta adresinizi giriniz.");
+      directEmailInput.focus();
+      return;
+    }
+
+    if (!isValidEmail(emailVal)) {
+      directEmailInput.classList.add("field-error");
+      directEmailError.textContent = "Lütfen geçerli bir e-posta adresi giriniz.";
+      directEmailError.style.display = "block";
+      showError("Geçersiz E-posta", "Lütfen geçerli bir e-posta adresi giriniz.");
+      directEmailInput.focus();
+      return;
+    }
+
+    if (!passVal || passVal.length < 6) {
+      directNewPasswordInput.classList.add("field-error");
+      directNewPasswordError.textContent = "Yeni şifreniz en az 6 karakter olmalıdır.";
+      directNewPasswordError.style.display = "block";
+      showError("Geçersiz Şifre", "Yeni şifreniz en az 6 karakter olmalıdır.");
+      directNewPasswordInput.focus();
+      return;
+    }
+
+    if (passVal !== confirmVal) {
+      directConfirmPasswordInput.classList.add("field-error");
+      directConfirmPasswordError.textContent = "Girdiğiniz şifreler eşleşmiyor.";
+      directConfirmPasswordError.style.display = "block";
+      showError("Şifreler Eşleşmiyor", "Girdiğiniz şifreler birbiriyle eşleşmiyor.");
+      directConfirmPasswordInput.focus();
+      return;
+    }
+
+    directSubmitBtn.disabled = true;
+    directSpinner.style.display = "inline-flex";
+    directSubmitText.textContent = "Güncelleniyor...";
+
+    try {
+      if (!window.SorBakalimAuth || typeof window.SorBakalimAuth.resetPasswordDirect !== "function") {
+        throw new Error("Kimlik doğrulama modülü hazır değil.");
+      }
+
+      const res = await window.SorBakalimAuth.resetPasswordDirect(emailVal, passVal);
+      if (res && res.error) {
+        const msg = res.error.isTurkish
+          ? res.error.message
+          : "Şifre güncellenemedi. Lütfen tekrar deneyin.";
+        showError("Güncelleme Başarısız", msg);
+        return;
+      }
+
+      directResetForm.style.display = "none";
+      showSuccess(
+        "Şifreniz başarıyla güncellendi!",
+        "Yeni şifrenizle giriş yapabilirsiniz. Giriş sayfasına yönlendiriliyorsunuz..."
+      );
+      successBanner.scrollIntoView({ behavior: "smooth", block: "center" });
+
+      setTimeout(() => {
+        window.location.href = "giris.html";
+      }, 1400);
+    } catch (err) {
+      const errMsg = (err && err.isTurkish && err.message) || "Sunucuya bağlanılamadı. Lütfen tekrar deneyin.";
+      showError("Bağlantı Hatası", errMsg);
+    } finally {
+      directSubmitBtn.disabled = false;
+      directSpinner.style.display = "none";
+      directSubmitText.textContent = "Şifreyi Güncelle";
     }
   });
 

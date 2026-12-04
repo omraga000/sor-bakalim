@@ -441,6 +441,43 @@
       );
     },
 
+    resetPasswordDirect: async function (email, newPassword) {
+      const apiRes = await callAuthSignupApi({
+        action: "reset_password",
+        email: email,
+        newPassword: newPassword
+      });
+
+      if (apiRes.ok) {
+        return {
+          data: apiRes.data,
+          error: null,
+          message: (apiRes.data && apiRes.data.message) || "Şifreniz başarıyla güncellendi!"
+        };
+      }
+
+      if (apiRes.fallback) {
+        return {
+          data: null,
+          error: {
+            message: "Doğrudan şifre sıfırlama servisi şu anda kullanılamıyor. Lütfen e-posta bağlantısı isteyin.",
+            code: "RESET_SERVICE_UNAVAILABLE",
+            isTurkish: true
+          }
+        };
+      }
+
+      return {
+        data: null,
+        error: {
+          message: apiRes.message || "Şifre güncellenemedi. Lütfen tekrar deneyin.",
+          code: apiRes.error || "RESET_FAILED",
+          status: apiRes.status,
+          isTurkish: true
+        }
+      };
+    },
+
     updatePassword: async function (newPassword) {
       const client = getClient();
       if (!client) throw new Error("Supabase bağlantısı kurulamadı.");
