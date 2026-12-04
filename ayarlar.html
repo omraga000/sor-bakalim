@@ -1,0 +1,590 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Hesabım &amp; Ayarlar · Sor Bakalım</title>
+<link rel="icon" type="image/png" href="img/logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+<style>
+  .settings-wrap {
+    max-width: 640px;
+    margin: 36px auto 64px;
+    padding: 0 18px;
+  }
+  .settings-card {
+    background: var(--bg-card, #FFF7EB);
+    border: 2.5px solid var(--border-dark, #241C18);
+    box-shadow: 0 6px 0 var(--border-dark, #241C18);
+    border-radius: var(--radius-lg, 20px);
+    padding: 28px;
+    margin-bottom: 24px;
+  }
+  .settings-section-title {
+    font-family: var(--font-display, 'Outfit', sans-serif);
+    font-size: 1.25rem;
+    font-weight: 900;
+    color: var(--ink-dark, #241C18);
+    margin: 0 0 6px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .settings-section-sub {
+    color: var(--ink-muted, #6B5E57);
+    font-size: 0.92rem;
+    font-weight: 600;
+    margin: 0 0 20px;
+    line-height: 1.5;
+  }
+  .settings-profile-summary {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 16px;
+    background: var(--bg-input, #FFF9F2);
+    border: 2px solid var(--border-dark, #241C18);
+    box-shadow: 0 3px 0 var(--border-dark, #241C18);
+    border-radius: var(--radius-md, 14px);
+    margin-bottom: 16px;
+  }
+  .settings-avatar-lg {
+    width: 60px;
+    height: 60px;
+    font-size: 1.35rem;
+  }
+  .settings-readonly-input {
+    opacity: 0.78;
+    cursor: not-allowed;
+    background: #F5ECE0 !important;
+  }
+  .settings-loading-card {
+    text-align: center;
+    padding: 48px 24px;
+    font-weight: 700;
+    color: var(--ink-muted, #6B5E57);
+  }
+  @media (max-width: 540px) {
+    .settings-card {
+      padding: 20px 18px;
+    }
+    .settings-profile-summary {
+      flex-direction: column;
+      text-align: center;
+    }
+  }
+</style>
+</head>
+<body class="light">
+
+<!-- ==========================================================================
+     TOPBAR & NAVBAR
+     ========================================================================== -->
+<header class="topbar">
+  <nav class="nav">
+    <a class="logo" href="index.html" title="Sor Bakalım Ana Sayfası">
+      <img src="img/logo.png" alt="Sor Bakalım" class="logo-img">
+      <span class="notranslate" translate="no">Sor Bakalım</span>
+    </a>
+    <a class="play" href="index.html#oyun">Oyna</a>
+    <a class="link" href="oyunlarim.html">Oyunlarım</a>
+    <a class="link" href="iletisim.html">İletişim</a>
+    <div class="auth" id="navAuth">
+      <a href="giris.html">Giriş Yap</a>
+      <span class="sep"></span>
+      <a href="kayit.html">Hesap Oluştur</a>
+    </div>
+  </nav>
+</header>
+
+<!-- ==========================================================================
+     ACCOUNT SETTINGS MAIN CONTENT
+     ========================================================================== -->
+<main class="settings-wrap">
+
+  <!-- Loading State (hidden once session is verified) -->
+  <section class="settings-card settings-loading-card" id="settingsLoading">
+    Hesap bilgileriniz yükleniyor...
+  </section>
+
+  <!-- Authenticated Account Settings Content -->
+  <div id="settingsContent" style="display: none;">
+
+    <!-- Header -->
+    <div style="text-align: center; margin-bottom: 24px;">
+      <div class="contact-badge-pill" style="background: #FEF3C7; color: var(--brand-orange-deep); margin-bottom: 12px;">
+        ⚙️ Hesabım &amp; Ayarlar
+      </div>
+      <h1 style="font-family: var(--font-display); font-size: 2rem; font-weight: 900; color: var(--ink-dark); margin: 0 0 8px;">Hesap Ayarları</h1>
+      <p class="lg-sub" style="margin: 0;">Profil bilgilerini görüntüle, görünen adını düzenle veya şifreni güvenle değiştir.</p>
+    </div>
+
+    <!-- CARD 1: Profile Info & Display Name -->
+    <section class="settings-card">
+      <h2 class="settings-section-title">
+        <span>👤</span>
+        <span>Profil Bilgileri</span>
+      </h2>
+      <p class="settings-section-sub">Görünen adınızı güncellediğinizde üst menüdeki profil kartınız anında güncellenir.</p>
+
+      <!-- Summary Box matching Profile Dropdown Card -->
+      <div class="settings-profile-summary">
+        <div class="dropdown-avatar-circle settings-avatar-lg" id="profileAvatarInitials">SB</div>
+        <div class="dropdown-user-details" style="min-width: 0; flex: 1;">
+          <div class="dropdown-user-name" id="profileDisplayName" style="font-size: 1.18rem;">Kullanıcı</div>
+          <div class="dropdown-user-email" id="profileEmailText" style="font-size: 0.9rem;"></div>
+          <span class="dropdown-status-badge" id="profileRoleBadge">🎮 Oyuncu</span>
+        </div>
+      </div>
+
+      <div class="dropdown-meta" style="margin-bottom: 20px;">
+        <span class="meta-label">Kayıt Tarihi:</span>
+        <span class="meta-val" id="profileJoinDate">-</span>
+      </div>
+
+      <!-- Profile Feedback Banners -->
+      <div class="contact-feedback-banner success-banner" id="profileSuccessBanner" style="display: none;" role="status">
+        <div class="banner-icon-circle success-circle">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="20 6 9 17 4 12"></polyline>
+          </svg>
+        </div>
+        <div class="banner-text-wrap">
+          <h4>Profil Güncellendi</h4>
+          <p id="profileSuccessText">Görünen adınız başarıyla güncellendi.</p>
+        </div>
+      </div>
+
+      <div class="contact-feedback-banner error-banner shake" id="profileErrorBanner" style="display: none;" role="alert">
+        <div class="banner-icon-circle error-circle">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10"></circle>
+            <line x1="12" y1="8" x2="12" y2="12"></line>
+            <line x1="12" y1="16" x2="12.01" y2="16"></line>
+          </svg>
+        </div>
+        <div class="banner-text-wrap">
+          <h4>Güncelleme Başarısız</h4>
+          <p id="profileErrorText"></p>
+        </div>
+      </div>
+
+      <form id="profileForm" novalidate>
+        <div class="lg-field">
+          <label for="displayNameInput">
+            <span>Ad Soyad / Kullanıcı Adı</span>
+            <span class="req-star" title="Zorunlu alan">*</span>
+          </label>
+          <input class="lg-input" id="displayNameInput" name="displayName" type="text" placeholder="Örn: Ahmet Yılmaz" autocomplete="name" maxlength="80" required>
+          <div class="input-error-msg" id="displayNameError"></div>
+        </div>
+
+        <div class="lg-field">
+          <label for="readonlyEmailInput">
+            <span>E-posta Adresi</span>
+          </label>
+          <input class="lg-input settings-readonly-input" id="readonlyEmailInput" type="email" readonly aria-readonly="true">
+        </div>
+
+        <button class="lg-submit" id="saveProfileBtn" type="submit">
+          <span class="btn-spinner-icon" id="profileSpinner" style="display: none;">
+            <svg class="spin-svg" viewBox="0 0 24 24" width="20" height="20" fill="none">
+              <circle cx="12" cy="12" r="10" stroke="rgba(255,255,255,0.35)" stroke-width="3"></circle>
+              <path d="M12 2a10 10 0 0 1 10 10" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round"></path>
+            </svg>
+          </span>
+          <span id="saveProfileText">Bilgileri Kaydet</span>
+        </button>
+      </form>
+    </section>
+
+    <!-- CARD 2: Change Password -->
+    <section class="settings-card">
+      <h2 class="settings-section-title">
+        <span>🔐</span>
+        <span>Şifre Değiştir</span>
+      </h2>
+      <p class="settings-section-sub">Güvenliğiniz için önce mevcut şifrenizi doğrulayın, ardından en az 6 karakterlik yeni bir şifre belirleyin.</p>
+
+      <!-- Password Feedback Banners -->
+      <div class="contact-feedback-banner success-banner" id="passwordSuccessBanner" style="display: none;" role="status">
+        <div class="banner-icon-circle success-circle">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="20 6 9 17 4 12"></polyline>
+          </svg>
+        </div>
+        <div class="banner-text-wrap">
+          <h4>Şifre Güncellendi</h4>
+          <p id="passwordSuccessText">Şifreniz başarıyla güncellendi!</p>
+        </div>
+      </div>
+
+      <div class="contact-feedback-banner error-banner shake" id="passwordErrorBanner" style="display: none;" role="alert">
+        <div class="banner-icon-circle error-circle">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10"></circle>
+            <line x1="12" y1="8" x2="12" y2="12"></line>
+            <line x1="12" y1="16" x2="12.01" y2="16"></line>
+          </svg>
+        </div>
+        <div class="banner-text-wrap">
+          <h4>Şifre Değiştirilemedi</h4>
+          <p id="passwordErrorText"></p>
+        </div>
+      </div>
+
+      <form id="changePasswordForm" novalidate>
+        <div class="lg-field">
+          <label for="currentPassword">
+            <span>Mevcut Şifre</span>
+            <span class="req-star" title="Zorunlu alan">*</span>
+          </label>
+          <div class="lg-pw">
+            <input class="lg-input" id="currentPassword" name="currentPassword" type="password" placeholder="Mevcut şifrenizi girin" autocomplete="current-password" required>
+            <button type="button" class="lg-toggle" data-target="currentPassword" title="Şifreyi Göster / Gizle">Göster</button>
+          </div>
+          <div class="input-error-msg" id="currentPasswordError"></div>
+        </div>
+
+        <div class="lg-field">
+          <label for="newPassword">
+            <span>Yeni Şifre</span>
+            <span class="req-star" title="Zorunlu alan">*</span>
+          </label>
+          <div class="lg-pw">
+            <input class="lg-input" id="newPassword" name="newPassword" type="password" placeholder="En az 6 karakter" autocomplete="new-password" required>
+            <button type="button" class="lg-toggle" data-target="newPassword" title="Şifreyi Göster / Gizle">Göster</button>
+          </div>
+          <div class="input-error-msg" id="newPasswordError"></div>
+        </div>
+
+        <div class="lg-field">
+          <label for="confirmNewPassword">
+            <span>Yeni Şifre Tekrar</span>
+            <span class="req-star" title="Zorunlu alan">*</span>
+          </label>
+          <div class="lg-pw">
+            <input class="lg-input" id="confirmNewPassword" name="confirmNewPassword" type="password" placeholder="Yeni şifrenizi tekrar girin" autocomplete="new-password" required>
+            <button type="button" class="lg-toggle" data-target="confirmNewPassword" title="Şifreyi Göster / Gizle">Göster</button>
+          </div>
+          <div class="input-error-msg" id="confirmNewPasswordError"></div>
+        </div>
+
+        <button class="lg-submit" id="changePasswordBtn" type="submit">
+          <span class="btn-spinner-icon" id="passwordSpinner" style="display: none;">
+            <svg class="spin-svg" viewBox="0 0 24 24" width="20" height="20" fill="none">
+              <circle cx="12" cy="12" r="10" stroke="rgba(255,255,255,0.35)" stroke-width="3"></circle>
+              <path d="M12 2a10 10 0 0 1 10 10" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round"></path>
+            </svg>
+          </span>
+          <span id="changePasswordText">Şifreyi Güncelle</span>
+        </button>
+      </form>
+    </section>
+
+  </div>
+</main>
+
+<!-- Toast Container -->
+<div id="toastContainer" class="toast-container" aria-live="polite"></div>
+
+<!-- Supabase JS CDN (v2) -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<!-- Shared Auth & Navbar Module -->
+<script src="js/auth.js"></script>
+
+<script>
+(function () {
+  'use strict';
+
+  const $ = id => document.getElementById(id);
+
+  const settingsLoading = $("settingsLoading");
+  const settingsContent = $("settingsContent");
+
+  // Profile summary elements
+  const profileAvatarInitials = $("profileAvatarInitials");
+  const profileDisplayName = $("profileDisplayName");
+  const profileEmailText = $("profileEmailText");
+  const profileRoleBadge = $("profileRoleBadge");
+  const profileJoinDate = $("profileJoinDate");
+
+  // Profile form elements
+  const profileForm = $("profileForm");
+  const displayNameInput = $("displayNameInput");
+  const displayNameError = $("displayNameError");
+  const readonlyEmailInput = $("readonlyEmailInput");
+  const saveProfileBtn = $("saveProfileBtn");
+  const profileSpinner = $("profileSpinner");
+  const saveProfileText = $("saveProfileText");
+  const profileSuccessBanner = $("profileSuccessBanner");
+  const profileSuccessText = $("profileSuccessText");
+  const profileErrorBanner = $("profileErrorBanner");
+  const profileErrorText = $("profileErrorText");
+
+  // Password form elements
+  const changePasswordForm = $("changePasswordForm");
+  const currentPasswordInput = $("currentPassword");
+  const currentPasswordError = $("currentPasswordError");
+  const newPasswordInput = $("newPassword");
+  const newPasswordError = $("newPasswordError");
+  const confirmNewPasswordInput = $("confirmNewPassword");
+  const confirmNewPasswordError = $("confirmNewPasswordError");
+  const changePasswordBtn = $("changePasswordBtn");
+  const passwordSpinner = $("passwordSpinner");
+  const changePasswordText = $("changePasswordText");
+  const passwordSuccessBanner = $("passwordSuccessBanner");
+  const passwordSuccessText = $("passwordSuccessText");
+  const passwordErrorBanner = $("passwordErrorBanner");
+  const passwordErrorText = $("passwordErrorText");
+
+  let activeUser = null;
+
+  function clearFieldError(inputEl, errEl) {
+    if (inputEl) inputEl.classList.remove("field-error");
+    if (errEl) {
+      errEl.textContent = "";
+      errEl.style.display = "none";
+    }
+  }
+
+  function showBanner(bannerEl, textEl, message) {
+    if (textEl) textEl.textContent = message;
+    if (bannerEl) {
+      bannerEl.style.display = "flex";
+      bannerEl.classList.remove("shake");
+      void bannerEl.offsetWidth;
+      if (bannerEl.classList.contains("error-banner")) {
+        bannerEl.classList.add("shake");
+      }
+    }
+  }
+
+  function renderUserProfile(user) {
+    const email = user.email || "";
+    const fullName =
+      (user.user_metadata && (user.user_metadata.full_name || user.user_metadata.name)) ||
+      (email ? email.split("@")[0] : "Oyuncu");
+    const isAdmin =
+      window.SorBakalimAuth && typeof window.SorBakalimAuth.isAdminEmail === "function"
+        ? window.SorBakalimAuth.isAdminEmail(email)
+        : false;
+    const initials =
+      window.SorBakalimAuth && typeof window.SorBakalimAuth.getInitials === "function"
+        ? window.SorBakalimAuth.getInitials(fullName, email)
+        : fullName.slice(0, 2).toUpperCase();
+    const joinDate =
+      window.SorBakalimAuth && typeof window.SorBakalimAuth.formatTurkishDate === "function"
+        ? window.SorBakalimAuth.formatTurkishDate(user.created_at)
+        : "Yeni Üye";
+
+    profileAvatarInitials.textContent = initials;
+    profileDisplayName.textContent = fullName;
+    profileEmailText.textContent = email;
+    profileRoleBadge.textContent = isAdmin ? "🛡️ Admin" : "🎮 Oyuncu";
+    profileJoinDate.textContent = joinDate;
+    displayNameInput.value = fullName;
+    readonlyEmailInput.value = email;
+  }
+
+  // Show/hide password toggles
+  document.querySelectorAll(".lg-toggle").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const target = $(btn.dataset.target);
+      if (!target) return;
+      const isPass = target.type === "password";
+      target.type = isPass ? "text" : "password";
+      btn.textContent = isPass ? "Gizle" : "Göster";
+    });
+  });
+
+  // Clear field errors on input
+  displayNameInput.addEventListener("input", () => {
+    clearFieldError(displayNameInput, displayNameError);
+    profileErrorBanner.style.display = "none";
+  });
+
+  [currentPasswordInput, newPasswordInput, confirmNewPasswordInput].forEach(inp => {
+    inp.addEventListener("input", () => {
+      clearFieldError(inp, $(inp.id + "Error"));
+      passwordErrorBanner.style.display = "none";
+    });
+  });
+
+  // Load authenticated user or redirect to giris.html
+  async function initSettingsPage() {
+    try {
+      if (!window.SorBakalimAuth || typeof window.SorBakalimAuth.getUser !== "function") {
+        window.location.replace("giris.html");
+        return;
+      }
+
+      const user = await window.SorBakalimAuth.getUser();
+      if (!user) {
+        window.location.replace("giris.html");
+        return;
+      }
+
+      activeUser = user;
+      renderUserProfile(user);
+      settingsLoading.style.display = "none";
+      settingsContent.style.display = "block";
+    } catch (_) {
+      window.location.replace("giris.html");
+    }
+  }
+
+  // Save Display Name
+  profileForm.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    clearFieldError(displayNameInput, displayNameError);
+    profileSuccessBanner.style.display = "none";
+    profileErrorBanner.style.display = "none";
+
+    const newName = displayNameInput.value.trim();
+    if (!newName || newName.length < 2) {
+      displayNameInput.classList.add("field-error");
+      displayNameError.textContent = "Ad Soyad / Kullanıcı Adı en az 2 karakter olmalıdır.";
+      displayNameError.style.display = "block";
+      showBanner(profileErrorBanner, profileErrorText, "Lütfen en az 2 karakterlik geçerli bir görünen ad girin.");
+      displayNameInput.focus();
+      return;
+    }
+
+    saveProfileBtn.disabled = true;
+    profileSpinner.style.display = "inline-flex";
+    saveProfileText.textContent = "Kaydediliyor...";
+
+    try {
+      const { data, error } = await window.SorBakalimAuth.updateProfileName(newName);
+      if (error) {
+        showBanner(profileErrorBanner, profileErrorText, "Profil adı güncellenemedi. Lütfen tekrar deneyin.");
+        return;
+      }
+
+      if (data && data.user) {
+        activeUser = data.user;
+        renderUserProfile(activeUser);
+      } else if (activeUser) {
+        activeUser.user_metadata = Object.assign({}, activeUser.user_metadata, { full_name: newName });
+        renderUserProfile(activeUser);
+      }
+
+      showBanner(profileSuccessBanner, profileSuccessText, "Görünen adınız başarıyla güncellendi!");
+    } catch (err) {
+      const msg = (err && err.isTurkish && err.message) || "Sunucuya bağlanılamadı. Lütfen tekrar deneyin.";
+      showBanner(profileErrorBanner, profileErrorText, msg);
+    } finally {
+      saveProfileBtn.disabled = false;
+      profileSpinner.style.display = "none";
+      saveProfileText.textContent = "Bilgileri Kaydet";
+    }
+  });
+
+  // Change Password (Verify Current Password first -> Update Password)
+  changePasswordForm.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    clearFieldError(currentPasswordInput, currentPasswordError);
+    clearFieldError(newPasswordInput, newPasswordError);
+    clearFieldError(confirmNewPasswordInput, confirmNewPasswordError);
+    passwordSuccessBanner.style.display = "none";
+    passwordErrorBanner.style.display = "none";
+
+    const currentPass = currentPasswordInput.value;
+    const newPass = newPasswordInput.value;
+    const confirmPass = confirmNewPasswordInput.value;
+
+    if (!currentPass) {
+      currentPasswordInput.classList.add("field-error");
+      currentPasswordError.textContent = "Lütfen mevcut şifrenizi girin.";
+      currentPasswordError.style.display = "block";
+      showBanner(passwordErrorBanner, passwordErrorText, "Lütfen mevcut şifrenizi girin.");
+      currentPasswordInput.focus();
+      return;
+    }
+
+    if (!newPass || newPass.length < 6) {
+      newPasswordInput.classList.add("field-error");
+      newPasswordError.textContent = "Yeni şifreniz en az 6 karakter olmalıdır.";
+      newPasswordError.style.display = "block";
+      showBanner(passwordErrorBanner, passwordErrorText, "Yeni şifreniz en az 6 karakter olmalıdır.");
+      newPasswordInput.focus();
+      return;
+    }
+
+    if (newPass !== confirmPass) {
+      confirmNewPasswordInput.classList.add("field-error");
+      confirmNewPasswordError.textContent = "Girdiğiniz yeni şifreler eşleşmiyor.";
+      confirmNewPasswordError.style.display = "block";
+      showBanner(passwordErrorBanner, passwordErrorText, "Girdiğiniz yeni şifreler birbiriyle eşleşmiyor.");
+      confirmNewPasswordInput.focus();
+      return;
+    }
+
+    if (currentPass === newPass) {
+      newPasswordInput.classList.add("field-error");
+      newPasswordError.textContent = "Yeni şifreniz mevcut şifrenizden farklı olmalıdır.";
+      newPasswordError.style.display = "block";
+      showBanner(passwordErrorBanner, passwordErrorText, "Yeni şifreniz mevcut şifrenizden farklı olmalıdır.");
+      newPasswordInput.focus();
+      return;
+    }
+
+    if (!activeUser || !activeUser.email) {
+      window.location.replace("giris.html");
+      return;
+    }
+
+    changePasswordBtn.disabled = true;
+    passwordSpinner.style.display = "inline-flex";
+    changePasswordText.textContent = "Doğrulanıyor...";
+
+    try {
+      // 1. Verify current password via signInWithPassword
+      const verifyRes = await window.SorBakalimAuth.signIn(activeUser.email, currentPass);
+      if (verifyRes && verifyRes.error) {
+        currentPasswordInput.classList.add("field-error");
+        currentPasswordError.textContent = "Mevcut şifreniz hatalı.";
+        currentPasswordError.style.display = "block";
+        showBanner(passwordErrorBanner, passwordErrorText, "Mevcut şifreniz hatalı. Lütfen kontrol edip tekrar deneyin.");
+        currentPasswordInput.focus();
+        return;
+      }
+
+      // 2. Update password via supabase.auth.updateUser({ password })
+      changePasswordText.textContent = "Güncelleniyor...";
+      const updateRes = await window.SorBakalimAuth.updatePassword(newPass);
+      if (updateRes && updateRes.error) {
+        const lowerErr = String(updateRes.error.message || "").toLowerCase();
+        if (lowerErr.includes("same password") || lowerErr.includes("different from the old")) {
+          showBanner(passwordErrorBanner, passwordErrorText, "Yeni şifreniz önceki şifrenizden farklı olmalıdır.");
+        } else {
+          showBanner(passwordErrorBanner, passwordErrorText, "Şifreniz güncellenemedi. Lütfen tekrar deneyin.");
+        }
+        return;
+      }
+
+      changePasswordForm.reset();
+      showBanner(passwordSuccessBanner, passwordSuccessText, "Şifreniz başarıyla güncellendi!");
+    } catch (err) {
+      const msg = (err && err.isTurkish && err.message) || "Sunucuya bağlanılamadı. Lütfen tekrar deneyin.";
+      showBanner(passwordErrorBanner, passwordErrorText, msg);
+    } finally {
+      changePasswordBtn.disabled = false;
+      passwordSpinner.style.display = "none";
+      changePasswordText.textContent = "Şifreyi Güncelle";
+    }
+  });
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", initSettingsPage);
+  } else {
+    initSettingsPage();
+  }
+})();
+</script>
+</body>
+</html>
