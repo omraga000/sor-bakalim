@@ -130,7 +130,7 @@ function getAllowedOrigin(req) {
 }
 
 // Strict user@domain.tld validation
-function validateEmailFormat(email, { checkDisposable = true } = {}) {
+function validateEmailFormat(email) {
   if (!email || typeof email !== "string") {
     return { ok: false, code: "INVALID_EMAIL", message: "Lütfen geçerli bir e-posta adresi girin." };
   }
@@ -175,9 +175,8 @@ function validateEmailFormat(email, { checkDisposable = true } = {}) {
   // Block disposable or placeholder domains (including subdomains of blocked domains)
   const lowerDomain = domain.toLowerCase();
   if (
-    checkDisposable &&
-    (BLOCKED_DOMAINS.has(lowerDomain) ||
-      labels.slice(1).some((_, idx) => BLOCKED_DOMAINS.has(labels.slice(idx + 1).join(".").toLowerCase())))
+    BLOCKED_DOMAINS.has(lowerDomain) ||
+    labels.slice(1).some((_, idx) => BLOCKED_DOMAINS.has(labels.slice(idx + 1).join(".").toLowerCase()))
   ) {
     return {
       ok: false,
@@ -282,75 +281,6 @@ async function createConfirmedSupabaseUser(supabaseUrl, serviceRoleKey, { email,
   return { ok: true, user: data };
 }
 
-async function findSupabaseUserByEmail(supabaseUrl, serviceRoleKey, email) {
-  const baseUrl = supabaseUrl.replace(/\/+$/, "");
-  const target = email.toLowerCase();
-  const headers = {
-    "apikey": serviceRoleKey,
-    "Authorization": `Bearer ${serviceRoleKey}`
-  };
-
-  // First try filtered query (supported on newer GoTrue)
-  const filteredResp = await fetchWithTimeout(
-    `${baseUrl}/auth/v1/admin/users?page=1&per_page=100&filter=${encodeURIComponent(target)}`,
-    { method: "GET", headers }
-  );
-  if (filteredResp.ok) {
-    const data = await filteredResp.json().catch(() => null);
-    const users = Array.isArray(data && data.users) ? data.users : (Array.isArray(data) ? data : []);
-    const match = users.find(u => u && typeof u.email === "string" && u.email.toLowerCase() === target);
-    if (match) return match;
-    if (users.length < 100) return null;
-  }
-
-  // Fallback pagination scan if there are >100 users
-  for (let page = 2; page <= 10; page++) {
-    const resp = await fetchWithTimeout(
-      `${baseUrl}/auth/v1/admin/users?page=${page}&per_page=100`,
-      { method: "GET", headers }
-    );
-    if (!resp.ok) break;
-    const data = await resp.json().catch(() => null);
-    const users = Array.isArray(data && data.users) ? data.users : (Array.isArray(data) ? data : []);
-    const match = users.find(u => u && typeof u.email === "string" && u.email.toLowerCase() === target);
-    if (match) return match;
-    if (users.length < 100) break;
-  }
-
-  return null;
-}
-
-async function updateSupabaseUserPassword(supabaseUrl, serviceRoleKey, userId, newPassword) {
-  const resp = await fetchWithTimeout(
-    `${supabaseUrl.replace(/\/+$/, "")}/auth/v1/admin/users/${encodeURIComponent(userId)}`,
-    {
-      method: "PUT",
-      headers: {
-        "apikey": serviceRoleKey,
-        "Authorization": `Bearer ${serviceRoleKey}`,
-        "Content-Type": "application/json"
-      },
-      body: JSON.stringify({
-        password: newPassword,
-        email_confirm: true
-      })
-    }
-  );
-
-  let data = null;
-  try {
-    data = await resp.json();
-  } catch (_) {}
-
-  if (!resp.ok) {
-    const errMsg = (data && (data.msg || data.message || data.error_description || data.error)) || "Supabase password update error";
-    const errCode = (data && (data.error_code || data.code)) || "";
-    return { ok: false, status: resp.status, error: String(errMsg), code: String(errCode) };
-  }
-
-  return { ok: true, user: data };
-}
-
 module.exports = async function handler(req, res) {
   const rawOrigin = req.headers && typeof req.headers.origin === "string" ? req.headers.origin.trim() : "";
   const allowedOrigin = getAllowedOrigin(req);
@@ -421,7 +351,7 @@ module.exports = async function handler(req, res) {
   const action = String((body && body.action) || "signup").trim().toLowerCase();
   const email = String((body && body.email) || "").trim().toLowerCase();
 
-  if (!["signup", "reset_password"].includes(action)) {
+  if (action !== "signup") {
     return res.status(400).json({
       ok: false,
       error: "INVALID_ACTION",
@@ -429,8 +359,8 @@ module.exports = async function handler(req, res) {
     });
   }
 
-  // 1. Strict email format check (also block disposable domains on signup)
-  const formatCheck = validateEmailFormat(email, { checkDisposable: action === "signup" });
+  // 1. Strict email format & disposable domain check
+  const formatCheck = validateEmailFormat(email);
   if (!formatCheck.ok) {
     return res.status(400).json({
       ok: false,
@@ -440,63 +370,12 @@ module.exports = async function handler(req, res) {
   }
 
   // Per-email rate limit
-  if (!checkRateLimit(`email:${action}:${email}`, EMAIL_MAX_REQUESTS)) {
+  if (!checkRateLimit(`email:signup:${email}`, EMAIL_MAX_REQUESTS)) {
     return res.status(429).json({
       ok: false,
       error: "RATE_LIMITED",
       message: "Bu e-posta adresi için çok fazla deneme yapıldı. Lütfen bir dakika bekleyip tekrar deneyin."
     });
-  }
-
-  // --------------------------------------------------------------------------
-  // ACTION: RESET PASSWORD (Direct Admin API update, no email sent)
-  // --------------------------------------------------------------------------
-  if (action === "reset_password") {
-    const newPassword = String((body && body.newPassword) || "");
-    if (newPassword.length < 6) {
-      return res.status(400).json({
-        ok: false,
-        error: "WEAK_PASSWORD",
-        message: "Yeni şifreniz en az 6 karakterden oluşmalıdır."
-      });
-    }
-
-    try {
-      res.setHeader("Cache-Control", "no-store");
-
-      const existingUser = await findSupabaseUserByEmail(supabaseUrl, serviceRoleKey, email);
-      if (!existingUser || !existingUser.id) {
-        return res.status(404).json({
-          ok: false,
-          error: "USER_NOT_FOUND",
-          message: "Bu e-posta adresiyle kayıtlı bir hesap bulunamadı."
-        });
-      }
-
-      const updateRes = await updateSupabaseUserPassword(supabaseUrl, serviceRoleKey, existingUser.id, newPassword);
-      if (!updateRes.ok) {
-        return res.status(502).json({
-          ok: false,
-          error: "SUPABASE_PASSWORD_UPDATE_FAILED",
-          message: "Şifre güncellenirken bir sunucu hatası oluştu. Lütfen tekrar deneyin."
-        });
-      }
-
-      return res.status(200).json({
-        ok: true,
-        action: "reset_password",
-        message: "Şifreniz başarıyla güncellendi!"
-      });
-    } catch (err) {
-      const isTimeout = err && err.name === "AbortError";
-      return res.status(isTimeout ? 504 : 502).json({
-        ok: false,
-        error: isTimeout ? "UPSTREAM_TIMEOUT" : "INTERNAL_ERROR",
-        message: isTimeout
-          ? "Sunucu yanıt vermedi (zaman aşımı). Lütfen tekrar deneyin."
-          : "Sunucuyla iletişim kurulurken bir hata oluştu. Lütfen tekrar deneyin."
-      });
-    }
   }
 
   const password = String((body && body.password) || "");
