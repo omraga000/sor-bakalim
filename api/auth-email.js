@@ -1,8 +1,9 @@
 // Serverless Custom Auth Email Sender for Sor Bakalım (Vercel / Node.js)
 // Generates official Supabase Auth links server-side (using SUPABASE_SERVICE_ROLE_KEY)
-// and delivers branded Turkish HTML emails via Gmail SMTP (nodemailer) when GMAIL_USER
-// and GMAIL_APP_PASSWORD are set, with Resend (RESEND_API_KEY) as an optional fallback.
-// Never expose SUPABASE_SERVICE_ROLE_KEY, GMAIL_APP_PASSWORD, or RESEND_API_KEY in client code.
+// and delivers branded Turkish HTML emails via Custom SMTP (e.g. Outlook SMTP) when
+// SMTP_USER + SMTP_PASS (or OUTLOOK_USER + OUTLOOK_PASS) are set, with Gmail SMTP
+// (GMAIL_USER + GMAIL_APP_PASSWORD) and Resend (RESEND_API_KEY) as fallbacks.
+// Never expose SUPABASE_SERVICE_ROLE_KEY, SMTP_PASS, OUTLOOK_PASS, GMAIL_APP_PASSWORD, or RESEND_API_KEY in client code.
 
 const nodemailer = require("nodemailer");
 
@@ -263,6 +264,58 @@ async function findSupabaseUserByEmail(supabaseUrl, serviceRoleKey, email) {
   return users.find(u => u && typeof u.email === "string" && u.email.toLowerCase() === target) || null;
 }
 
+async function sendViaCustomSmtp({ smtpHost, smtpPort, smtpUser, smtpPass, to, subject, html, text }) {
+  const host = (smtpHost || "smtp-mail.outlook.com").trim();
+  const parsedPort = Number(smtpPort || 587);
+  const port = Number.isFinite(parsedPort) && parsedPort > 0 ? parsedPort : 587;
+
+  const transporter = nodemailer.createTransport({
+    host,
+    port,
+    secure: false,
+    auth: {
+      user: smtpUser,
+      pass: smtpPass
+    },
+    connectionTimeout: FETCH_TIMEOUT_MS,
+    greetingTimeout: FETCH_TIMEOUT_MS,
+    socketTimeout: FETCH_TIMEOUT_MS
+  });
+
+  let timeoutId;
+  try {
+    const info = await Promise.race([
+      transporter.sendMail({
+        from: "Sor Bakalım <" + smtpUser + ">",
+        to,
+        subject,
+        html,
+        text
+      }),
+      new Promise((_, reject) => {
+        timeoutId = setTimeout(() => {
+          const timeoutErr = new Error("SMTP timeout");
+          timeoutErr.name = "AbortError";
+          reject(timeoutErr);
+        }, FETCH_TIMEOUT_MS);
+      })
+    ]);
+    return { ok: true, provider: "smtp", id: info && info.messageId ? info.messageId : null };
+  } catch (err) {
+    return {
+      ok: false,
+      provider: "smtp",
+      isTimeout: Boolean(err && err.name === "AbortError"),
+      error: (err && err.message) || "Custom SMTP delivery failed"
+    };
+  } finally {
+    if (timeoutId) clearTimeout(timeoutId);
+    try {
+      if (typeof transporter.close === "function") transporter.close();
+    } catch (_) {}
+  }
+}
+
 async function sendViaGmailSmtp({ gmailUser, gmailAppPassword, to, subject, html, text }) {
   const transporter = nodemailer.createTransport({
     service: "gmail",
@@ -275,6 +328,7 @@ async function sendViaGmailSmtp({ gmailUser, gmailAppPassword, to, subject, html
     socketTimeout: FETCH_TIMEOUT_MS
   });
 
+  let timeoutId;
   try {
     const info = await Promise.race([
       transporter.sendMail({
@@ -285,7 +339,7 @@ async function sendViaGmailSmtp({ gmailUser, gmailAppPassword, to, subject, html
         text
       }),
       new Promise((_, reject) => {
-        setTimeout(() => {
+        timeoutId = setTimeout(() => {
           const timeoutErr = new Error("SMTP timeout");
           timeoutErr.name = "AbortError";
           reject(timeoutErr);
@@ -301,6 +355,7 @@ async function sendViaGmailSmtp({ gmailUser, gmailAppPassword, to, subject, html
       error: (err && err.message) || "Gmail SMTP delivery failed"
     };
   } finally {
+    if (timeoutId) clearTimeout(timeoutId);
     try {
       if (typeof transporter.close === "function") transporter.close();
     } catch (_) {}
@@ -336,7 +391,23 @@ async function sendViaResend({ apiKey, from, to, subject, html, text }) {
   return { ok: true, provider: "resend", id: data && data.id ? data.id : null };
 }
 
-async function deliverAuthEmail({ gmailUser, gmailAppPassword, resendApiKey, mailFrom, to, subject, html, text }) {
+async function deliverAuthEmail({
+  smtpHost,
+  smtpPort,
+  smtpUser,
+  smtpPass,
+  gmailUser,
+  gmailAppPassword,
+  resendApiKey,
+  mailFrom,
+  to,
+  subject,
+  html,
+  text
+}) {
+  if (smtpUser && smtpPass) {
+    return await sendViaCustomSmtp({ smtpHost, smtpPort, smtpUser, smtpPass, to, subject, html, text });
+  }
   if (gmailUser && gmailAppPassword) {
     return await sendViaGmailSmtp({ gmailUser, gmailAppPassword, to, subject, html, text });
   }
@@ -387,15 +458,20 @@ module.exports = async function handler(req, res) {
   // Check server configuration (never expose secrets)
   const supabaseUrl = (process.env.SUPABASE_URL || "https://fzxrqvobatablbtssggo.supabase.co").trim();
   const serviceRoleKey = (process.env.SUPABASE_SERVICE_ROLE_KEY || "").trim();
+  const smtpHost = (process.env.SMTP_HOST || "smtp-mail.outlook.com").trim();
+  const smtpPort = Number(process.env.SMTP_PORT || 587);
+  const smtpUser = (process.env.SMTP_USER || process.env.OUTLOOK_USER || "").trim();
+  const smtpPass = (process.env.SMTP_PASS || process.env.OUTLOOK_PASS || "").trim();
   const gmailUser = (process.env.GMAIL_USER || "").trim();
   const gmailAppPassword = (process.env.GMAIL_APP_PASSWORD || "").trim();
   const resendApiKey = (process.env.RESEND_API_KEY || "").trim();
   const mailFrom = (process.env.MAIL_FROM || "").trim();
 
+  const hasCustomSmtp = Boolean(smtpUser && smtpPass);
   const hasGmail = Boolean(gmailUser && gmailAppPassword);
   const hasResend = Boolean(resendApiKey && mailFrom);
 
-  if (!serviceRoleKey || (!hasGmail && !hasResend)) {
+  if (!serviceRoleKey || (!hasCustomSmtp && !hasGmail && !hasResend)) {
     return res.status(503).json({
       ok: false,
       error: "AUTH_EMAIL_NOT_CONFIGURED",
@@ -511,6 +587,10 @@ module.exports = async function handler(req, res) {
       });
 
       const mailRes = await deliverAuthEmail({
+        smtpHost,
+        smtpPort,
+        smtpUser,
+        smtpPass,
         gmailUser,
         gmailAppPassword,
         resendApiKey,
@@ -595,6 +675,10 @@ module.exports = async function handler(req, res) {
       });
 
       const mailRes = await deliverAuthEmail({
+        smtpHost,
+        smtpPort,
+        smtpUser,
+        smtpPass,
         gmailUser,
         gmailAppPassword,
         resendApiKey,
@@ -670,6 +754,10 @@ module.exports = async function handler(req, res) {
       });
 
       const mailRes = await deliverAuthEmail({
+        smtpHost,
+        smtpPort,
+        smtpUser,
+        smtpPass,
         gmailUser,
         gmailAppPassword,
         resendApiKey,
