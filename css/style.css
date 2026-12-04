@@ -8485,3 +8485,209 @@ html[dir="rtl"] .team-name,
 html.translated-rtl .team-name {
   text-align: start !important;
 }
+
+/* ==========================================================================
+   MOBILE RESPONSIVE POLISH: TEAM & JOKER SETUP + TEAM SPLITTER (<= 768px / <= 480px)
+   ========================================================================== */
+@media (max-width: 768px) {
+  .team-setup-section {
+    padding: 20px 14px !important;
+  }
+
+  .lifelines-selection-grid {
+    gap: 14px !important;
+    margin-bottom: 16px !important;
+  }
+
+  .team-lifelines {
+    padding: 16px 14px !important;
+  }
+
+  .lifelines-options {
+    gap: 10px !important;
+  }
+
+  .lifelines-options .lifeline-btn {
+    min-width: 0 !important;
+    padding: 10px 10px !important;
+    gap: 7px !important;
+    justify-content: space-between !important;
+    align-items: center !important;
+    text-align: left !important;
+  }
+
+  .lifelines-options .lifeline-btn .joker-btn-icon,
+  .lifelines-options .lifeline-btn .joker-info-badge {
+    flex-shrink: 0 !important;
+  }
+
+  .lifelines-options .lifeline-btn .joker-btn-label {
+    flex: 1 1 auto !important;
+    min-width: 0 !important;
+    white-space: normal !important;
+    word-break: keep-all !important;
+    overflow-wrap: break-word !important;
+    text-align: left !important;
+    line-height: 1.25 !important;
+  }
+
+  /* Team Splitter Accordion & Stepper */
+  .dropdown-team-splitter {
+    margin-top: 4px !important;
+    margin-bottom: 18px !important;
+  }
+
+  .split-toggle-btn {
+    padding: 14px 16px !important;
+    font-size: 0.96rem !important;
+    gap: 10px !important;
+  }
+
+  .splitter-content {
+    padding: 16px 14px !important;
+  }
+
+  .player-count-box {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 10px 12px !important;
+    margin-bottom: 16px !important;
+  }
+
+  .player-count-box label {
+    font-size: 0.92rem !important;
+    line-height: 1.35 !important;
+    flex: 1 1 160px !important;
+    min-width: 0 !important;
+  }
+
+  .counter-control {
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 10px !important;
+    padding: 5px 10px !important;
+    flex-shrink: 0 !important;
+  }
+
+  .counter-control button {
+    width: 36px !important;
+    height: 36px !important;
+    min-width: 36px !important;
+    min-height: 36px !important;
+    max-width: 36px !important;
+    max-height: 36px !important;
+    padding: 0 !important;
+    flex-shrink: 0 !important;
+    border-radius: 50% !important;
+    font-size: 1.15rem !important;
+    line-height: 1 !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+  }
+
+  #playerCountDisplay {
+    min-width: 26px !important;
+    font-size: 1.1rem !important;
+    text-align: center !important;
+    line-height: 1 !important;
+  }
+
+  /* Player Name Inputs: prevent mid-word clipping on narrow screens */
+  .player-names-grid {
+    display: grid !important;
+    grid-template-columns: repeat(auto-fit, minmax(125px, 1fr)) !important;
+    gap: 10px !important;
+    margin-bottom: 16px !important;
+  }
+
+  .player-names-grid input {
+    width: 100% !important;
+    min-width: 0 !important;
+    padding: 10px 12px !important;
+    font-size: 0.92rem !important;
+    box-sizing: border-box !important;
+  }
+
+  .generate-teams-btn {
+    width: 100% !important;
+    padding: 12px 16px !important;
+    font-size: 0.95rem !important;
+    margin-bottom: 14px !important;
+  }
+
+  /* Credit Strip & Start Button Spacing */
+  .final-start-container {
+    margin-top: 20px !important;
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    gap: 14px !important;
+  }
+
+  .setup-credit-strip {
+    gap: 10px !important;
+    margin-bottom: 0 !important;
+  }
+
+  .final-start-btn {
+    min-height: 50px !important;
+    padding: 12px 32px !important;
+  }
+}
+
+@media (max-width: 480px) {
+  .lifelines-options {
+    gap: 8px !important;
+  }
+
+  .lifelines-options .lifeline-btn {
+    padding: 10px 8px !important;
+    gap: 6px !important;
+    min-height: 48px !important;
+  }
+
+  .lifelines-options .lifeline-btn .joker-btn-label {
+    font-size: 0.82rem !important;
+    line-height: 1.22 !important;
+  }
+
+  .player-names-grid {
+    grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)) !important;
+    gap: 8px !important;
+  }
+}
+
+@media (max-width: 420px) {
+  .lifelines-options .lifeline-btn {
+    padding: 8px 7px !important;
+    gap: 5px !important;
+  }
+
+  .lifelines-options .lifeline-btn .joker-btn-icon {
+    width: 24px !important;
+    height: 24px !important;
+    min-width: 24px !important;
+  }
+
+  .lifelines-options .lifeline-btn .joker-btn-icon .joker-svg {
+    width: 15px !important;
+    height: 15px !important;
+  }
+
+  .lifelines-options .lifeline-btn .joker-info-badge {
+    width: 20px !important;
+    height: 20px !important;
+    min-width: 20px !important;
+    min-height: 20px !important;
+    max-height: 20px !important;
+    font-size: 0.72rem !important;
+  }
+
+  .lifelines-options .lifeline-btn .joker-btn-label {
+    font-size: 0.78rem !important;
+    line-height: 1.22 !important;
+  }
+}
