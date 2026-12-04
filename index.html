@@ -940,20 +940,6 @@
         }
         return;
       }
-      if (!authUser.email_confirmed_at) {
-        const banner = $("startValidationMsg");
-        if (banner) {
-          banner.innerHTML = `
-            <h4>⚠️ Devam etmek için önce e-posta adresinizi doğrulayın.</h4>
-            <ul>
-              <li>Lütfen gelen kutunuzu (ve spam klasörünü) kontrol edip doğrulama bağlantısına tıklayın.</li>
-            </ul>
-          `;
-          banner.style.display = "block";
-        }
-        showToast("Devam etmek için önce e-posta adresinizi doğrulayın.", "warning");
-        return;
-      }
     }
 
     if (window.SorBakalimCredits) {

@@ -57,15 +57,6 @@
       <div class="banner-text-wrap">
         <h3 id="successBannerTitle">Hesabınız Başarıyla Oluşturuldu!</h3>
         <p id="successBannerText">Giriş yapılıyor, yarışma alanına yönlendiriliyorsunuz...</p>
-        <div id="emailConfirmAction" style="display: none; margin-top: 14px;">
-          <div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center;">
-            <a href="giris.html" class="banner-action-btn" style="display: inline-block; text-decoration: none;">Giriş Sayfasına Git</a>
-            <button type="button" id="resendSignupBtn" class="banner-action-btn" style="background: var(--bg-input, #FFF9F2); color: var(--ink-dark, #241C18); border: 2px solid var(--border-dark, #241C18); cursor: pointer;">
-              📧 Doğrulama E-postasını Tekrar Gönder
-            </button>
-          </div>
-          <p id="resendStatusText" style="display: none; margin-top: 8px; font-size: 0.85rem; font-weight: 600;"></p>
-        </div>
       </div>
     </div>
 
@@ -201,76 +192,7 @@
   const successBanner = $("successBanner");
   const successBannerTitle = $("successBannerTitle");
   const successBannerText = $("successBannerText");
-  const emailConfirmAction = $("emailConfirmAction");
-  const resendSignupBtn = $("resendSignupBtn");
-  const resendStatusText = $("resendStatusText");
   const errorBanner = $("errorBanner");
-  let lastRegisteredEmail = "";
-  let resendCooldownTimer = null;
-
-  function startResendCooldown(btn, seconds = 60) {
-    if (!btn) return;
-    let remaining = seconds;
-    btn.disabled = true;
-    btn.textContent = `⏳ Tekrar Gönder (${remaining}s)`;
-    if (resendCooldownTimer) clearInterval(resendCooldownTimer);
-    resendCooldownTimer = setInterval(() => {
-      remaining--;
-      if (remaining <= 0) {
-        clearInterval(resendCooldownTimer);
-        resendCooldownTimer = null;
-        btn.disabled = false;
-        btn.textContent = "📧 Doğrulama E-postasını Tekrar Gönder";
-      } else {
-        btn.textContent = `⏳ Tekrar Gönder (${remaining}s)`;
-      }
-    }, 1000);
-  }
-
-  if (resendSignupBtn) {
-    resendSignupBtn.addEventListener("click", async () => {
-      if (!lastRegisteredEmail || !window.SorBakalimAuth) return;
-      resendSignupBtn.disabled = true;
-      resendSignupBtn.textContent = "Gönderiliyor...";
-      if (resendStatusText) resendStatusText.style.display = "none";
-      let cooldownStarted = false;
-      try {
-        const redirectUrl = new URL('giris.html?verified=1', window.location.href).href;
-        const res = await window.SorBakalimAuth.resendConfirmationEmail(lastRegisteredEmail, redirectUrl);
-        if (res && res.error) {
-          const errMsg = res.error.isTurkish
-            ? res.error.message
-            : "E-posta gönderilemedi. Lütfen biraz bekleyip tekrar deneyin.";
-          if (resendStatusText) {
-            resendStatusText.textContent = "⚠️ " + errMsg;
-            resendStatusText.style.color = "#DC2626";
-            resendStatusText.style.display = "block";
-          }
-          startResendCooldown(resendSignupBtn, 30);
-          cooldownStarted = true;
-        } else {
-          if (resendStatusText) {
-            resendStatusText.textContent = "✅ " + ((res && res.message) || `Doğrulama e-postası ${lastRegisteredEmail} adresine tekrar gönderildi. Gelen kutunuzu ve spam klasörünü kontrol edin.`);
-            resendStatusText.style.color = "#065F46";
-            resendStatusText.style.display = "block";
-          }
-          startResendCooldown(resendSignupBtn, 60);
-          cooldownStarted = true;
-        }
-      } catch (err) {
-        if (resendStatusText) {
-          resendStatusText.textContent = "⚠️ " + ((err && err.isTurkish && err.message) || "Bağlantı hatası. Lütfen tekrar deneyin.");
-          resendStatusText.style.color = "#DC2626";
-          resendStatusText.style.display = "block";
-        }
-      } finally {
-        if (!cooldownStarted) {
-          resendSignupBtn.disabled = false;
-          resendSignupBtn.textContent = "📧 Doğrulama E-postasını Tekrar Gönder";
-        }
-      }
-    });
-  }
   const errorBannerTitle = $("errorBannerTitle");
   const errorBannerText = $("errorBannerText");
 
@@ -469,13 +391,12 @@
         throw new Error("Kimlik doğrulama modülü yüklenemedi. Sayfayı yenileyip tekrar deneyin.");
       }
 
-      const redirectUrl = new URL('giris.html?verified=1', window.location.href).href;
-      const res = await window.SorBakalimAuth.signUp(emailVal, passwordVal, fullNameVal, redirectUrl);
+      const res = await window.SorBakalimAuth.signUp(emailVal, passwordVal, fullNameVal);
       const data = res && res.data;
       const error = res && res.error;
 
       if (error) {
-        console.warn("Supabase signUp hatası:", error.message);
+        console.warn("Kayıt hatası:", error.message);
         let msg = error.isTurkish
           ? error.message
           : "Kayıt işlemi tamamlanamadı. Lütfen bilgilerinizi kontrol edip tekrar deneyin.";
@@ -495,30 +416,17 @@
         return;
       }
 
-      // Check registration result
-      if (data && data.user) {
-        lastRegisteredEmail = emailVal;
+      // Registration succeeded — log in immediately and redirect to the game
+      if (data && (data.session || data.user)) {
         form.style.display = "none";
+        successBannerTitle.textContent = "Hesabınız Başarıyla Oluşturuldu!";
+        successBannerText.textContent = `Hoş geldiniz, ${fullNameVal}! Oturumunuz açıldı, yarışma alanına yönlendiriliyorsunuz...`;
+        successBanner.style.display = "flex";
+        successBanner.scrollIntoView({ behavior: "smooth", block: "center" });
 
-        if (data.session && data.user.email_confirmed_at) {
-          // Verified and logged in
-          successBannerTitle.textContent = "Hesabınız Başarıyla Oluşturuldu!";
-          successBannerText.textContent = `Hoş geldiniz, ${fullNameVal}! Oturumunuz açıldı, ana sayfaya yönlendiriliyorsunuz...`;
-          successBanner.style.display = "flex";
-          successBanner.scrollIntoView({ behavior: "smooth", block: "center" });
-
-          setTimeout(() => {
-            window.location.href = "index.html";
-          }, 1400);
-        } else {
-          // Email confirmation is required — do NOT treat as logged in
-          successBannerTitle.textContent = "Doğrulama E-postası Gönderildi!";
-          successBannerText.textContent = (res && res.message) || "Kayıt başarılı! Lütfen e-posta adresinize gönderilen doğrulama bağlantısına tıklayın ve ardından giriş yapın.";
-          emailConfirmAction.style.display = "block";
-          successBanner.style.display = "flex";
-          successBanner.scrollIntoView({ behavior: "smooth", block: "center" });
-          startResendCooldown(resendSignupBtn, 30);
-        }
+        setTimeout(() => {
+          window.location.href = "index.html#oyun";
+        }, 900);
       }
     } catch (err) {
       console.error("Kayıt işleminde beklenmeyen hata:", err);

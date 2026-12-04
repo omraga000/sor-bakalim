@@ -1,1 +1,6 @@
-{"name":"sor-bakalim","version":"1.0.0","private":true,"dependencies":{"nodemailer":"^10.6.3"}}
+{
+  "name": "sor-bakalim",
+  "version": "1.0.0",
+  "private": true,
+  "dependencies": {}
+}

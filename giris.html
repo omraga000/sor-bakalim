@@ -72,12 +72,6 @@
       <div class="banner-text-wrap">
         <h4 id="errorBannerTitle">Giriş Yapılamadı</h4>
         <p id="errorBannerText">Lütfen bilgilerinizi kontrol ediniz.</p>
-        <div id="unverifiedEmailAction" style="display: none; margin-top: 10px;">
-          <button type="button" id="resendLoginBtn" class="banner-action-btn" style="background: #FFFFFF; color: var(--ink-dark, #241C18); border: 2px solid var(--border-dark, #241C18); cursor: pointer;">
-            📧 Doğrulama E-postasını Tekrar Gönder
-          </button>
-          <p id="loginResendStatus" style="display: none; margin-top: 8px; font-size: 0.85rem; font-weight: 600;"></p>
-        </div>
       </div>
     </div>
 
@@ -245,86 +239,9 @@
     });
   });
 
-  const unverifiedEmailAction = $("unverifiedEmailAction");
-  const resendLoginBtn = $("resendLoginBtn");
-  const loginResendStatus = $("loginResendStatus");
-  let lastUnverifiedEmail = "";
-  let loginResendTimer = null;
-
-  function startLoginResendCooldown(btn, seconds = 60) {
-    if (!btn) return;
-    let remaining = seconds;
-    btn.disabled = true;
-    btn.textContent = `⏳ Tekrar Gönder (${remaining}s)`;
-    if (loginResendTimer) clearInterval(loginResendTimer);
-    loginResendTimer = setInterval(() => {
-      remaining--;
-      if (remaining <= 0) {
-        clearInterval(loginResendTimer);
-        loginResendTimer = null;
-        btn.disabled = false;
-        btn.textContent = "📧 Doğrulama E-postasını Tekrar Gönder";
-      } else {
-        btn.textContent = `⏳ Tekrar Gönder (${remaining}s)`;
-      }
-    }, 1000);
-  }
-
-  if (resendLoginBtn) {
-    resendLoginBtn.addEventListener("click", async () => {
-      const targetEmail = lastUnverifiedEmail || (emailInput ? emailInput.value.trim() : "");
-      if (!targetEmail || !window.SorBakalimAuth) return;
-      resendLoginBtn.disabled = true;
-      resendLoginBtn.textContent = "Gönderiliyor...";
-      if (loginResendStatus) loginResendStatus.style.display = "none";
-      let cooldownStarted = false;
-      try {
-        const redirectUrl = new URL("giris.html?verified=1", window.location.href).href;
-        const res = await window.SorBakalimAuth.resendConfirmationEmail(targetEmail, redirectUrl);
-        if (res && res.error) {
-          const errMsg = res.error.isTurkish
-            ? res.error.message
-            : "Doğrulama e-postası gönderilemedi. Lütfen biraz bekleyip tekrar deneyin.";
-          if (loginResendStatus) {
-            loginResendStatus.textContent = "⚠️ " + errMsg;
-            loginResendStatus.style.color = "#DC2626";
-            loginResendStatus.style.display = "block";
-          }
-          startLoginResendCooldown(resendLoginBtn, 30);
-          cooldownStarted = true;
-        } else {
-          if (loginResendStatus) {
-            loginResendStatus.textContent = "✅ " + ((res && res.message) || `Doğrulama e-postası ${targetEmail} adresine tekrar gönderildi. Gelen kutunuzu ve spam klasörünü kontrol edin.`);
-            loginResendStatus.style.color = "#065F46";
-            loginResendStatus.style.display = "block";
-          }
-          startLoginResendCooldown(resendLoginBtn, 60);
-          cooldownStarted = true;
-        }
-      } catch (err) {
-        if (loginResendStatus) {
-          loginResendStatus.textContent = "⚠️ " + ((err && err.isTurkish && err.message) || "Bağlantı hatası. Lütfen tekrar deneyin.");
-          loginResendStatus.style.color = "#DC2626";
-          loginResendStatus.style.display = "block";
-        }
-      } finally {
-        if (!cooldownStarted) {
-          resendLoginBtn.disabled = false;
-          resendLoginBtn.textContent = "📧 Doğrulama E-postasını Tekrar Gönder";
-        }
-      }
-    });
-  }
-
-  function showErrorBanner(title, text, showResend = false) {
+  function showErrorBanner(title, text) {
     errorBannerTitle.textContent = title;
     errorBannerText.textContent = text;
-    if (unverifiedEmailAction) {
-      unverifiedEmailAction.style.display = showResend ? "block" : "none";
-    }
-    if (loginResendStatus && !showResend) {
-      loginResendStatus.style.display = "none";
-    }
     errorBanner.style.display = "flex";
     errorBanner.classList.remove("shake");
     void errorBanner.offsetWidth; // retrigger shake
@@ -333,7 +250,6 @@
 
   function hideErrorBanner() {
     errorBanner.style.display = "none";
-    if (unverifiedEmailAction) unverifiedEmailAction.style.display = "none";
   }
 
   function setLoading(isLoading) {
@@ -415,34 +331,18 @@
 
       if (error) {
         let msg = "E-posta veya şifre hatalı. Lütfen bilgilerinizi kontrol edip tekrar deneyin.";
-        let isUnconfirmed = false;
         const errText = String(error.message || "").toLowerCase();
-        if (errText.includes("email not confirmed")) {
-          isUnconfirmed = true;
-          lastUnverifiedEmail = emailVal;
-          msg = "E-posta adresiniz henüz doğrulanmamış. Lütfen gelen kutunuzu (ve spam klasörünü) kontrol edin.";
-        } else if (errText.includes("invalid login credentials")) {
+        if (errText.includes("invalid login credentials")) {
           msg = "E-posta veya şifre hatalı. Lütfen bilgilerinizi kontrol edip tekrar deneyin.";
         } else if (errText.includes("rate limit")) {
           msg = "Çok fazla başarısız deneme yapıldı. Lütfen biraz bekleyip tekrar deneyiniz.";
         }
-        showErrorBanner(isUnconfirmed ? "E-posta Doğrulaması Gerekli" : "Giriş Başarısız", msg, isUnconfirmed);
-        if (!isUnconfirmed) passwordInput.classList.add("field-error");
+        showErrorBanner("Giriş Başarısız", msg);
+        passwordInput.classList.add("field-error");
         return;
       }
 
       if (data && data.session) {
-        if (data.user && !data.user.email_confirmed_at) {
-          lastUnverifiedEmail = emailVal;
-          await window.SorBakalimAuth.signOut();
-          showErrorBanner(
-            "E-posta Doğrulaması Gerekli",
-            "E-posta adresiniz henüz doğrulanmamış. Lütfen gelen kutunuzu (ve spam klasörünü) kontrol edin.",
-            true
-          );
-          return;
-        }
-
         form.style.display = "none";
         successBanner.style.display = "flex";
         successBanner.scrollIntoView({ behavior: "smooth", block: "center" });
